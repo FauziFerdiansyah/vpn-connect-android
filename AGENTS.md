@@ -1,0 +1,31 @@
+# AGENTS.md - vpn-connect-apps
+
+## Overview
+Android app (Kotlin, Jetpack Compose, single `:app` module, package `id.fauzi.vpnconnect`) for the OpenVPN SCRV1 + TOTP setup that the `vpn-m1` CLI in `../vpn-connect` and the Mac app in `../vpn-connect-mac` drive.
+
+- `Ovpn.kt`: pure logic (TOTP, SCRV1, config builder, management parsing, route math). Unit tested.
+- `OvpnService.kt`: `VpnService` that execs `libovpnexec.so` (OpenVPN 2.7 from the ics-openvpn 0.7.69 F-Droid APK, GPLv2, arm64 only, in `app/src/main/jniLibs`) and drives it over a management unix socket in `cacheDir`. Credentials go over that socket, never an auth file.
+- `ProfileStore.kt`: profile lives in app-private `files/vpn.properties` + `files/client.ovpn`, filled from the in-app Pengaturan screen.
+- `Ui.kt`, `Settings.kt`, `LogScreen.kt`, `MainActivity.kt`: Compose UI, glass style, orange/yellow, light + dark + auto theme. `AppLog` (in `VpnState.kt`) is the in-memory session log.
+
+## Commands
+- Tests + release APK (what is installed on the phone): `./gradlew :app:testDebugUnitTest :app:assembleRelease`
+- Install: `adb install -r app/build/outputs/apk/release/app-release.apk`
+- Debug APK: `./gradlew :app:assembleDebug`
+- Fill settings on the phone from the CLI folder (needs the debug build installed, because it uses `run-as`; values never printed): `scripts/push-profile.sh`
+- OpenVPN log on device: `adb logcat -s VpnConnect`
+
+## Notes
+- Toolchain: AGP 9.4.0 (built-in Kotlin), Gradle 9.6.0, compileSdk 37, minSdk 31, JDK 17.
+- `jniLibs.useLegacyPackaging = true` is required: `libovpnexec.so` is an executable and must be extracted to `nativeLibraryDir`.
+- Never commit, log, or print secrets from `../vpn-connect/auto-connect-vpn.sh`, `client.ovpn`, or the on-device profile files. Nothing secret belongs in the APK.
+- UI copy is Indonesian. The traffic chart mirrors the Mac app: one bar per second, download above the baseline, upload below, square-root scale.
+- Taking over from another VPN app is Android's own behavior: `VpnService.prepare()` + `establish()` revoke the previous VPN.
+- The launcher icon is the colorful snail on a light plate (adaptive: `ic_launcher_bg` gradient + `ic_launcher_fg`), matching the Mac app icon; the owner wants it kept that way. vivo draws the app icon, not the notification small icon, in the status bar and shade, and its SystemUI caches that icon until the phone restarts.
+- The foreground notification exists only while a session runs, so nothing shows in the status bar when disconnected.
+- The `dist` build (`./gradlew :app:assembleDist`) is the minified release code signed with the dedicated key in `keystore/release.keystore` (credentials in `keystore.properties`, both gitignored). This is the single track now: it is both the shareable APK and what is installed on the owner's phone, so phone updates are `adb install -r app/build/outputs/apk/dist/app-dist.apk`.
+- `distDebug` (`./gradlew :app:assembleDistDebug`) is a debuggable build signed with the same release key. It exists so `scripts/push-profile.sh` (run-as) can refill the profile after a signature-change reinstall; install the `dist` APK on top afterwards.
+- The `release`/`debug` tracks are signed with the debug key and can no longer install over the phone's `dist` install (signature mismatch — do not try `install -r` with them; it will fail, it will not erase data).
+- If `keystore/release.keystore` or `keystore.properties` is ever lost, all future updates must go through uninstall + reinstall on every device.
+- Reconnect policy lives in `OvpnService`: a different underlying network (interface + IPv4) restarts the tunnel with SIGUSR1; with no network openvpn is parked in management hold until one returns; the watchdog switches the VPN off after 2 minutes without a first connection or 5 minutes without a reconnect, and posts a notification saying so. Hold releases are rate-limited so a dead link cannot spin.
+- Traffic chart (`TrafficCard`/`drawTraffic` in `Ui.kt`, geometry in `ChartMath.kt`): bars are placed by sample time, not index, and the right edge shows `DELAY_NANOS` ago so bars slide out from under the card edge already at full height. The frame clock is read only in the draw phase. Two canvases draw the same content: a sharp one masked to the middle and a blurred one masked to the edges.
