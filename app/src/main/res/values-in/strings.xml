@@ -108,4 +108,23 @@
     <string name="chart_cd">Grafik laju unduh dan unggah 60 detik terakhir, puncak %1$s</string>
     <string name="last_60">60 detik terakhir</string>
     <string name="peak">puncak %1$s</string>
+    <string name="update_available_title">Versi %1$s tersedia</string>
+    <string name="update_available_body">Pengaturan tetap aman. VPN terputus sebentar selama aplikasi diperbarui.</string>
+    <string name="update_now">Perbarui</string>
+    <string name="update_later">Nanti</string>
+    <string name="update_notes">Catatan rilis</string>
+    <string name="update_downloading">Mengunduh, %1$d%%</string>
+    <string name="update_installing">Memasang…</string>
+    <string name="update_check_failed">Gagal mengecek pembaruan. Periksa koneksi.</string>
+    <string name="update_download_failed">Gagal mengunduh. Coba lagi.</string>
+    <string name="update_bad_hash">File unduhan tidak cocok dengan checksum rilis, jadi dihapus.</string>
+    <string name="update_install_failed">Android gagal memasang pembaruan.</string>
+    <string name="update_allow_install">Izinkan VPN Connect memasang pembaruan, lalu kembali ke aplikasi.</string>
+    <string name="section_updates">Pembaruan</string>
+    <string name="auto_update">Cek pembaruan otomatis</string>
+    <string name="auto_update_hint">Sehari sekali aplikasi menanyakan rilis terbaru ke GitHub. Tidak ada data Anda atau VPN Anda yang dikirim.</string>
+    <string name="check_now">Cek sekarang</string>
+    <string name="update_checking">Mengecek…</string>
+    <string name="update_latest">Sudah versi terbaru.</string>
+    <string name="installed_version">Terpasang: v%1$s</string>
 </resources>

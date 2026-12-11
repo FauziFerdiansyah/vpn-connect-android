@@ -8,6 +8,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -70,6 +72,8 @@ private val OnAccent = Color(0xFF2A1602)
 @Composable
 fun SettingsScreen(
     draft: Profile, p: Palette, message: String?, language: AppLanguage,
+    autoUpdate: Boolean, update: UpdateUi, installedVersion: String,
+    onAutoUpdate: (Boolean) -> Unit, onCheckUpdate: () -> Unit, onUpdate: (Release) -> Unit,
     onLanguage: (AppLanguage) -> Unit, onChange: (Profile) -> Unit, onImport: () -> Unit, onSave: () -> Unit, onBack: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -124,6 +128,11 @@ fun SettingsScreen(
                 }) { onChange(draft.copy(proto = it)) }
                 Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.remote_hint), color = p.textDim, fontSize = 13.sp)
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Section(stringResource(R.string.section_updates), p) {
+                UpdatesSection(autoUpdate, update, installedVersion, p, onAutoUpdate, onCheckUpdate, onUpdate)
             }
 
             Spacer(Modifier.height(18.dp))
@@ -334,6 +343,51 @@ private fun LanguagePicker(selected: AppLanguage, p: Palette, onSelect: (AppLang
                     modifier = Modifier.widthIn(min = 220.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun UpdatesSection(
+    auto: Boolean, update: UpdateUi, installedVersion: String, p: Palette,
+    onAuto: (Boolean) -> Unit, onCheck: () -> Unit, onUpdate: (Release) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.auto_update), color = p.text, fontSize = 16.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.auto_update_hint), color = p.textDim, fontSize = 13.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = auto, onCheckedChange = onAuto,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White, checkedTrackColor = AccentOrange, checkedBorderColor = Color.Transparent,
+                uncheckedThumbColor = p.textDim, uncheckedTrackColor = p.text.copy(alpha = 0.10f), uncheckedBorderColor = p.text.copy(alpha = 0.25f),
+            ),
+        )
+    }
+    Spacer(Modifier.height(14.dp))
+    val release = (update as? UpdateUi.Available)?.release ?: (update as? UpdateUi.Failed)?.release
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            when (update) {
+                UpdateUi.Checking -> stringResource(R.string.update_checking)
+                UpdateUi.UpToDate -> stringResource(R.string.update_latest)
+                is UpdateUi.Available -> stringResource(R.string.update_available_title, update.release.version)
+                is UpdateUi.Downloading -> stringResource(R.string.update_downloading, (update.progress * 100).toInt())
+                is UpdateUi.Installing -> stringResource(R.string.update_installing)
+                is UpdateUi.Failed -> stringResource(update.message)
+                UpdateUi.Idle -> stringResource(R.string.installed_version, installedVersion)
+            },
+            color = if (update is UpdateUi.Failed) p.danger else p.textDim, fontSize = 14.sp,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(12.dp))
+        when {
+            release != null -> ActionPill(stringResource(R.string.update_now), p, accent = true) { onUpdate(release) }
+            update !is UpdateUi.Downloading && update !is UpdateUi.Installing && update != UpdateUi.Checking ->
+                ActionPill(stringResource(R.string.check_now), p, onClick = onCheck)
         }
     }
 }

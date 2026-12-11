@@ -4,9 +4,11 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
+import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -43,6 +45,9 @@ class MainActivity : ComponentActivity() {
     private var screen by mutableStateOf(Screen.Main)
     private var settingsMessage by mutableStateOf<String?>(null)
     private var language by mutableStateOf(AppLanguage.System)
+    private var autoUpdate by mutableStateOf(true)
+    private var dismissedUpdate by mutableStateOf<String?>(null)
+    private var pendingUpdate: Release? = null
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
@@ -70,6 +75,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         saved = ProfileStore.load(this)
         language = AppLanguage.current(this)
+        autoUpdate = Updater.autoEnabled(this)
+        dismissedUpdate = Updater.dismissed(this)
         // Android 12 rebuilds the activity to switch language; come back to the screen the user was on.
         if (savedInstanceState?.getString(KEY_SCREEN) == Screen.Settings.name) openSettings()
         // Ask for the panel's fastest mode (90/120 Hz); some OEM skins hold unknown apps at 60 Hz otherwise.
@@ -96,10 +103,41 @@ class MainActivity : ComponentActivity() {
             val p = if (dark) DarkPalette else LightPalette
             BackHandler(enabled = screen != Screen.Main) { screen = Screen.Main }
             val log by AppLog.lines.collectAsState()
+            val update by Updater.state.collectAsState()
+            val popup = update.takeIf {
+                when (it) {
+                    is UpdateUi.Available -> it.release.version != dismissedUpdate
+                    is UpdateUi.Downloading, is UpdateUi.Installing -> true
+                    is UpdateUi.Failed -> it.release != null
+                    else -> false
+                }
+            }
+            if (popup != null) {
+                UpdateDialog(
+                    popup, Updater.installedVersion(this), p,
+                    onUpdate = ::startUpdate,
+                    onLater = { release ->
+                        Updater.dismiss(this, release)
+                        dismissedUpdate = release.version
+                        if (Updater.state.value is UpdateUi.Failed) Updater.state.value = UpdateUi.Available(release)
+                    },
+                    onOpenUrl = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) },
+                )
+            }
             Crossfade(screen, label = "screen") { current ->
                 when (current) {
                     Screen.Settings -> SettingsScreen(
                         draft = draft, p = p, message = settingsMessage, language = language,
+                        autoUpdate = autoUpdate, update = update, installedVersion = Updater.installedVersion(this),
+                        onAutoUpdate = {
+                            Updater.setAuto(this, it)
+                            autoUpdate = it
+                        },
+                        onCheckUpdate = {
+                            dismissedUpdate = null
+                            Updater.check(this)
+                        },
+                        onUpdate = ::startUpdate,
                         onLanguage = ::changeLanguage,
                         onChange = { draft = it },
                         onImport = { importOvpn.launch(arrayOf("*/*")) },
@@ -127,6 +165,26 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        pendingUpdate?.takeIf { packageManager.canRequestPackageInstalls() }?.let(::startUpdate)
+        pendingUpdate = null
+        // Never while a tunnel is being set up; the check can wait for the next resume.
+        val phase = VpnState.flow.value.phase
+        if (phase == Phase.Connected || phase == Phase.Disconnected) Updater.checkIfDue(this)
+    }
+
+    /** Installing needs the one-time "install unknown apps" permission; the download starts once it is granted. */
+    private fun startUpdate(release: Release) {
+        if (!packageManager.canRequestPackageInstalls()) {
+            pendingUpdate = release
+            Toast.makeText(this, R.string.update_allow_install, Toast.LENGTH_LONG).show()
+            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return
+        }
+        Updater.download(this, release)
     }
 
     private fun openSettings() {

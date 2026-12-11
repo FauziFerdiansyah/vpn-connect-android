@@ -44,6 +44,7 @@ VPN Connect menyimpan TOTP seed di HP dan mengurus semua itu sendiri. Anda cukup
 - **Grafik lalu lintas langsung.** Unduh dan unggah 60 detik terakhir, bergerak mulus di 90/120 Hz.
 - **Log aplikasi.** Catatan OpenVPN dan kejadian aplikasi bisa dilihat dan disalin dari dalam aplikasi, berguna saat bertanya ke admin VPN.
 - **Bahasa Indonesia dan Inggris.** Bawaannya mengikuti bahasa HP, dan bisa diganti lewat menu Bahasa di Pengaturan atau di menu sistem "Bahasa aplikasi" (Android 13+).
+- **Pembaruan dari dalam aplikasi.** Popup memberi tahu saat ada versi baru; satu ketukan untuk mengunduh dan memasang.
 - **Tema terang, gelap, dan otomatis.**
 
 ## Privasi
@@ -52,6 +53,7 @@ VPN Connect menyimpan TOTP seed di HP dan mengurus semua itu sendiri. Anda cukup
 - Username, password, TOTP seed, dan file `.ovpn` disimpan di folder privat aplikasi dan tidak ikut backup Android (`allowBackup="false"`).
 - Kredensial dikirim ke OpenVPN lewat socket management lokal, tidak pernah ditulis sebagai file auth.
 - APK di halaman Releases kosong: tidak berisi akun, server, atau sertifikat siapa pun.
+- Satu-satunya koneksi selain VPN adalah cek versi ke GitHub (`api.github.com`) untuk pembaruan otomatis: saat aplikasi dibuka, paling sering sejam sekali. Tidak ada data Anda yang dikirim, dan bisa dimatikan di Pengaturan → Pembaruan.
 
 Catatan jujur: data di folder privat itu belum dienkripsi dengan Android Keystore. HP yang di-root bisa membacanya.
 
@@ -66,6 +68,12 @@ Catatan jujur: data di folder privat itu belum dienkripsi dengan Android Keystor
 3. Tekan **Simpan**, kembali, lalu ketuk tombol besar di tengah.
 
 Saat pertama menyambung, Android akan meminta izin VPN dan izin notifikasi.
+
+## Pembaruan
+
+Mulai v1.9 aplikasi memberi tahu lewat popup saat ada versi baru di GitHub. Tekan **Perbarui**: APK diunduh, dicocokkan checksum SHA-256-nya, lalu Android meminta konfirmasi pasang. Pengaturan tidak hilang. Pertama kali, Android meminta izin "Instal aplikasi tidak dikenal" untuk VPN Connect.
+
+Pengecekan bisa dimatikan atau dijalankan manual di Pengaturan → Pembaruan. Lebih suka memantau rilis dengan aplikasi terpisah? [Obtainium](https://github.com/ImranR98/Obtainium) juga bisa dipakai dengan link repo ini.
 
 ## Kebutuhan
 

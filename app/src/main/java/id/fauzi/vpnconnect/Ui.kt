@@ -1,6 +1,10 @@
 package id.fauzi.vpnconnect
 
+import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
 import android.os.SystemClock
+import android.widget.ImageView
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -69,7 +73,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -210,7 +216,7 @@ fun VpnScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.snail), contentDescription = null, modifier = Modifier.size(46.dp))
+                HeaderLogo(active = s.phase == Phase.Connected)
                 Spacer(Modifier.width(8.dp))
                 Text("VPN Connect", color = p.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
@@ -276,6 +282,46 @@ fun VpnScreen(
             Spacer(Modifier.height(20.dp))
         }
     }
+}
+
+/** Rounded button: glass by default, orange-yellow gradient when it is the main action. */
+@Composable
+fun ActionPill(label: String, p: Palette, modifier: Modifier = Modifier, accent: Boolean = false, onClick: () -> Unit) {
+    Box(
+        modifier.heightIn(min = 46.dp).clip(CircleShape)
+            .then(if (accent) Modifier.background(Brush.horizontalGradient(listOf(AccentOrange, AccentYellow))) else Modifier.glass(p, CircleShape))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = if (accent) Color(0xFF2A1602) else p.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/** The snail logo; while the VPN is up it swaps to the animated turbo snail (same framing, so nothing shifts). */
+@Composable
+private fun HeaderLogo(active: Boolean) {
+    Crossfade(active, animationSpec = tween(400), label = "logo") { on ->
+        if (on) {
+            TurboSnail(Modifier.size(46.dp))
+        } else {
+            Image(painterResource(R.drawable.snail), contentDescription = null, modifier = Modifier.size(46.dp))
+        }
+    }
+}
+
+/** The animated turbo snail; it only plays while on screen. */
+@Composable
+fun TurboSnail(modifier: Modifier) {
+    val context = LocalContext.current
+    val drawable = remember {
+        ImageDecoder.decodeDrawable(ImageDecoder.createSource(context.resources, R.raw.snail_turbo)) as AnimatedImageDrawable
+    }
+    AndroidView(
+        factory = { ImageView(it).apply { setImageDrawable(drawable.apply { start() }) } },
+        onRelease = { drawable.stop() },
+        modifier = modifier,
+    )
 }
 
 @Composable
