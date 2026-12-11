@@ -1,5 +1,7 @@
 # VPN Connect untuk Android
 
+<p align="center"><b>Bahasa Indonesia</b> · <a href="README.en.md">English</a></p>
+
 [![CI](https://github.com/FauziFerdiansyah/vpn-connect-android/actions/workflows/ci.yml/badge.svg)](https://github.com/FauziFerdiansyah/vpn-connect-android/actions/workflows/ci.yml)
 [![Rilis](https://img.shields.io/github/v/release/FauziFerdiansyah/vpn-connect-android)](https://github.com/FauziFerdiansyah/vpn-connect-android/releases/latest)
 [![Lisensi: GPL v3](https://img.shields.io/badge/lisensi-GPL--3.0-blue)](LICENSE)
@@ -13,6 +15,16 @@ Aplikasi VPN satu ketuk untuk server OpenVPN yang meminta password **dan** kode 
 </p>
 
 [Unduh APK terbaru](../../releases/latest) · Android 12 ke atas · arm64
+
+## Versi lain
+
+| Platform | Repo | Unduh |
+| --- | --- | --- |
+| Android | [vpn-connect-android](https://github.com/FauziFerdiansyah/vpn-connect-android) (repo ini) | [APK](https://github.com/FauziFerdiansyah/vpn-connect-android/releases/latest) |
+| macOS | [vpn-connect-mac](https://github.com/FauziFerdiansyah/vpn-connect-mac) | [DMG](https://github.com/FauziFerdiansyah/vpn-connect-mac/releases/latest) |
+| Windows | [vpn-connect-win](https://github.com/FauziFerdiansyah/vpn-connect-win) | [Installer .exe](https://github.com/FauziFerdiansyah/vpn-connect-win/releases/latest) |
+
+Ketiganya memakai cara login, perilaku sambung ulang, dan tampilan yang sama.
 
 ## Masalah yang diselesaikan
 
