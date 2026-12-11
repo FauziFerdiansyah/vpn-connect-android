@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -29,7 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Trouble = Regex("AUTH_FAILED|ERROR|FATAL|Gagal|ditolak|failed|error:", RegexOption.IGNORE_CASE)
+private val Trouble = Regex("AUTH_FAILED|ERROR|FATAL|Gagal|ditolak|failed|rejected|error:", RegexOption.IGNORE_CASE)
 
 @Composable
 fun LogScreen(lines: List<String>, p: Palette, onCopy: () -> Unit, onClear: () -> Unit, onBack: () -> Unit) {
@@ -41,21 +42,21 @@ fun LogScreen(lines: List<String>, p: Palette, onCopy: () -> Unit, onClear: () -
         Backdrop(p, 0.6f)
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton("Kembali", p, onBack) { drawBackChevron(p.text) }
+                IconButton(stringResource(R.string.back), p, onBack) { drawBackChevron(p.text) }
                 Spacer(Modifier.width(12.dp))
-                Text("Log", color = p.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.log_title), color = p.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
                 if (lines.isNotEmpty()) {
-                    PillButton("Salin", p, onCopy)
+                    PillButton(stringResource(R.string.copy), p, onCopy)
                     Spacer(Modifier.width(8.dp))
-                    PillButton("Hapus", p, onClear)
+                    PillButton(stringResource(R.string.clear), p, onClear)
                 }
             }
             Spacer(Modifier.height(18.dp))
             Box(Modifier.fillMaxWidth().weight(1f).glass(p, CardShape)) {
                 if (lines.isEmpty()) {
                     Text(
-                        "Belum ada log. Catatan OpenVPN muncul di sini saat VPN menyambung, dan hilang saat aplikasi ditutup.",
+                        stringResource(R.string.log_empty),
                         color = p.textDim, fontSize = 14.sp, textAlign = TextAlign.Center,
                         modifier = Modifier.align(Alignment.Center).padding(28.dp),
                     )

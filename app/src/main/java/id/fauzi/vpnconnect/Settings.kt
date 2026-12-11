@@ -3,6 +3,15 @@ package id.fauzi.vpnconnect
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.PersistableBundle
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +48,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,8 +68,8 @@ private val OnAccent = Color(0xFF2A1602)
 
 @Composable
 fun SettingsScreen(
-    draft: Profile, p: Palette, message: String?,
-    onChange: (Profile) -> Unit, onImport: () -> Unit, onSave: () -> Unit, onBack: () -> Unit,
+    draft: Profile, p: Palette, message: String?, language: AppLanguage,
+    onLanguage: (AppLanguage) -> Unit, onChange: (Profile) -> Unit, onImport: () -> Unit, onSave: () -> Unit, onBack: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
         Backdrop(p, 0.6f)
@@ -67,16 +77,21 @@ fun SettingsScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).systemBarsPadding().imePadding().padding(horizontal = 20.dp),
         ) {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton("Kembali", p, onBack) { drawBackChevron(p.text) }
+                IconButton(stringResource(R.string.back), p, onBack) { drawBackChevron(p.text) }
                 Spacer(Modifier.width(12.dp))
-                Text("Pengaturan", color = p.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settings), color = p.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
 
             Spacer(Modifier.height(22.dp))
-            Section("File profil (opsional)", p) {
+            Section(stringResource(R.string.section_language), p) {
+                LanguageList(language, p, onLanguage)
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Section(stringResource(R.string.section_profile), p) {
                 Text(
-                    if (draft.ovpn.isBlank()) "Tidak wajib. Kalau server Anda memakai sertifikat, impor file .ovpn dari admin VPN."
-                    else "Profil terpasang, ${fmtBytes(draft.ovpn.length.toDouble())}. Berisi sertifikat dan kunci, disimpan hanya di HP ini.",
+                    if (draft.ovpn.isBlank()) stringResource(R.string.profile_none)
+                    else stringResource(R.string.profile_installed, fmtBytes(draft.ovpn.length.toDouble())),
                     color = p.textDim, fontSize = 14.sp,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -84,41 +99,30 @@ fun SettingsScreen(
                     Modifier.fillMaxWidth().heightIn(min = 50.dp).glass(p, CircleShape).clickable(role = Role.Button, onClick = onImport),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(if (draft.ovpn.isBlank()) "Impor file .ovpn" else "Ganti file .ovpn", color = p.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(if (draft.ovpn.isBlank()) R.string.import_ovpn else R.string.replace_ovpn), color = p.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
 
             Spacer(Modifier.height(14.dp))
-            Section("Akun", p) {
-                Field("Username", draft.username, p) { onChange(draft.copy(username = it)) }
-                Field("Password", draft.password, p, secret = true) { onChange(draft.copy(password = it)) }
-                Field("TOTP seed (base32)", draft.totpSeed, p, secret = true, capitalize = true) { onChange(draft.copy(totpSeed = it)) }
+            Section(stringResource(R.string.section_account), p) {
+                Field(stringResource(R.string.field_username), draft.username, p) { onChange(draft.copy(username = it)) }
+                Field(stringResource(R.string.field_password), draft.password, p, secret = true) { onChange(draft.copy(password = it)) }
+                Field(stringResource(R.string.field_seed), draft.totpSeed, p, secret = true, capitalize = true) { onChange(draft.copy(totpSeed = it)) }
                 TotpNow(draft.totpSeed, p)
-                Text("Kode 6 digit dibuat otomatis dari seed ini setiap kali menyambung.", color = p.textDim, fontSize = 13.sp)
+                Text(stringResource(R.string.totp_hint), color = p.textDim, fontSize = 13.sp)
             }
 
             Spacer(Modifier.height(14.dp))
-            Section("Server", p) {
-                Field("Alamat", draft.host, p, keyboard = KeyboardType.Uri) { onChange(draft.copy(host = it)) }
-                Field("Port", draft.port, p, keyboard = KeyboardType.Number) { onChange(draft.copy(port = it.filter(Char::isDigit))) }
-                Text("Protokol", color = p.textDim, fontSize = 13.sp)
+            Section(stringResource(R.string.section_server), p) {
+                Field(stringResource(R.string.field_host), draft.host, p, keyboard = KeyboardType.Uri) { onChange(draft.copy(host = it)) }
+                Field(stringResource(R.string.field_port), draft.port, p, keyboard = KeyboardType.Number) { onChange(draft.copy(port = it.filter(Char::isDigit))) }
+                Text(stringResource(R.string.protocol), color = p.textDim, fontSize = 13.sp)
                 Spacer(Modifier.height(6.dp))
-                Row(Modifier.fillMaxWidth().glass(p, CircleShape).padding(4.dp)) {
-                    listOf("TCP" to "tcp-client", "UDP" to "udp").forEach { (label, value) ->
-                        val selected = draft.proto == value
-                        Box(
-                            Modifier.weight(1f).heightIn(min = 44.dp).clip(CircleShape)
-                                .background(if (selected) Brush.horizontalGradient(listOf(AccentOrange, AccentYellow)) else SolidColor(Color.Transparent))
-                                .clickable(role = Role.RadioButton) { onChange(draft.copy(proto = value)) }
-                                .semantics { contentDescription = "Protokol $label" + if (selected) ", dipilih" else "" },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(label, color = if (selected) OnAccent else p.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
+                Segmented(listOf("TCP" to "tcp-client", "UDP" to "udp"), draft.proto, p, describe = { label, selected ->
+                    stringResource(if (selected) R.string.protocol_cd_selected else R.string.protocol_cd, label)
+                }) { onChange(draft.copy(proto = it)) }
                 Spacer(Modifier.height(10.dp))
-                Text("Alamat ini menggantikan baris remote di file .ovpn.", color = p.textDim, fontSize = 13.sp)
+                Text(stringResource(R.string.remote_hint), color = p.textDim, fontSize = 13.sp)
             }
 
             Spacer(Modifier.height(18.dp))
@@ -132,13 +136,13 @@ fun SettingsScreen(
                     .clickable(role = Role.Button, onClick = onSave),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Simpan", color = OnAccent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.save), color = OnAccent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(22.dp))
             val context = LocalContext.current
             val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             Text(
-                "Develop by fauzi-is-a.dev  \u00B7  v$version",
+                stringResource(R.string.footer, version.orEmpty()),
                 color = p.textDim, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(20.dp))
@@ -190,7 +194,7 @@ private fun Field(
                 Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button) { shown = !shown }.padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (shown) "Tutup" else "Lihat", color = p.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(if (shown) R.string.hide else R.string.show), color = p.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -215,25 +219,27 @@ private fun TotpNow(seed: String, p: Palette) {
             copied = false
         }
     }
-    Text("Kode TOTP saat ini", color = p.textDim, fontSize = 13.sp)
+    Text(stringResource(R.string.totp_now), color = p.textDim, fontSize = 13.sp)
     Spacer(Modifier.height(6.dp))
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).glass(p, FieldShape).padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (code == null) {
-            Text("Isi TOTP seed yang benar untuk melihat kodenya.", color = p.textDim, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+            Text(stringResource(R.string.totp_invalid), color = p.textDim, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
         } else {
+            val codeDescription = stringResource(R.string.totp_cd, code.toList().joinToString(" "))
+            val totpLabel = stringResource(R.string.totp_now)
             Text(
                 code.take(3) + " " + code.drop(3), color = p.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold,
                 style = Tabular, letterSpacing = 2.sp,
-                modifier = Modifier.semantics { contentDescription = "Kode TOTP " + code.toList().joinToString(" ") },
+                modifier = Modifier.semantics { contentDescription = codeDescription },
             )
             Spacer(Modifier.width(12.dp))
-            Text("${Totp.secondsToNextWindow(unix)} dtk", color = p.textDim, fontSize = 13.sp, style = Tabular, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.seconds_left, Totp.secondsToNextWindow(unix).toInt()), color = p.textDim, fontSize = 13.sp, style = Tabular, modifier = Modifier.weight(1f))
             Box(
                 Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button) {
-                    val clip = ClipData.newPlainText("Kode TOTP", code).apply {
+                    val clip = ClipData.newPlainText(totpLabel, code).apply {
                         // Keeps the code out of the clipboard preview on Android 13+.
                         description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
                     }
@@ -242,9 +248,69 @@ private fun TotpNow(seed: String, p: Palette) {
                 }.padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (copied) "Tersalin" else "Salin", color = p.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(if (copied) R.string.copied else R.string.copy), color = p.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
     Spacer(Modifier.height(12.dp))
+}
+
+/** Pill row of mutually exclusive options; the selected one gets the accent gradient. */
+@Composable
+private fun <T> Segmented(
+    options: List<Pair<String, T>>, selected: T, p: Palette,
+    describe: @Composable (label: String, selected: Boolean) -> String = { label, _ -> label },
+    onSelect: (T) -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().glass(p, CircleShape).padding(4.dp)) {
+        options.forEach { (label, value) ->
+            val isSelected = selected == value
+            val description = describe(label, isSelected)
+            Box(
+                Modifier.weight(1f).heightIn(min = 44.dp).clip(CircleShape)
+                    .background(if (isSelected) Brush.horizontalGradient(listOf(AccentOrange, AccentYellow)) else SolidColor(Color.Transparent))
+                    .clickable(role = Role.RadioButton) { onSelect(value) }
+                    .semantics { contentDescription = description },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, color = if (isSelected) OnAccent else p.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Settings-style list: one row per language, the chosen one marked with a check. */
+@Composable
+private fun LanguageList(selected: AppLanguage, p: Palette, onSelect: (AppLanguage) -> Unit) {
+    Column(Modifier.fillMaxWidth().glass(p, FieldShape).selectableGroup()) {
+        AppLanguage.entries.forEachIndexed { i, language ->
+            if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(p.text.copy(alpha = 0.08f)))
+            val isSelected = language == selected
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    .selectable(isSelected, role = Role.RadioButton) { onSelect(language) }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(language.label), color = p.text, fontSize = 16.sp,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = Modifier.weight(1f),
+                )
+                Canvas(Modifier.size(22.dp)) {
+                    if (isSelected) {
+                        drawCircle(Brush.linearGradient(listOf(AccentOrange, AccentYellow), Offset.Zero, Offset(size.width, size.height)))
+                        val check = Path().apply {
+                            moveTo(size.width * 0.28f, size.height * 0.52f)
+                            lineTo(size.width * 0.44f, size.height * 0.67f)
+                            lineTo(size.width * 0.73f, size.height * 0.36f)
+                        }
+                        drawPath(check, OnAccent, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    } else {
+                        drawCircle(p.text.copy(alpha = 0.28f), style = Stroke(1.5.dp.toPx()))
+                    }
+                }
+            }
+        }
+    }
 }

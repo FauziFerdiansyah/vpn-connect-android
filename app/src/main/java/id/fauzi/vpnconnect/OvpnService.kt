@@ -28,6 +28,8 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 class OvpnService : VpnService() {
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
+
     companion object {
         private const val TAG = "VpnConnect"
         private const val ACTION_CONNECT = "id.fauzi.vpnconnect.CONNECT"
@@ -106,18 +108,18 @@ class OvpnService : VpnService() {
             when {
                 fingerprint == null -> if (online) {
                     online = false
-                    AppLog.add("Jaringan hilang, menunggu sampai tersambung lagi")
+                    AppLog.add(getString(R.string.log_net_lost))
                     // Park openvpn in its hold state instead of letting it hammer a dead link.
                     if (holdPending) main.removeCallbacks(delayedRelease) else send("signal SIGUSR1\n")
                 }
                 !online -> {
                     online = true
-                    AppLog.add("Jaringan kembali, menyambung ulang")
+                    AppLog.add(getString(R.string.log_net_back))
                     main.removeCallbacks(delayedRelease)
                     if (holdPending) releaseHold()
                 }
                 VpnState.flow.value.phase == Phase.Connected && sessionFingerprint != null && fingerprint != sessionFingerprint -> {
-                    AppLog.add("Jaringan berganti, menyambung ulang lewat jaringan baru")
+                    AppLog.add(getString(R.string.log_net_changed))
                     sessionFingerprint = fingerprint
                     send("signal SIGUSR1\n")
                 }
@@ -132,10 +134,10 @@ class OvpnService : VpnService() {
             if (!stopping && since != 0L) {
                 val waited = SystemClock.elapsedRealtime() - since
                 if (everConnected && waited > RECONNECT_TIMEOUT_MS) {
-                    return giveUp("Tidak bisa tersambung lagi selama 5 menit, jadi VPN dimatikan. Internet sekarang berjalan tanpa VPN.")
+                    return giveUp(getString(R.string.err_reconnect_timeout))
                 }
                 if (!everConnected && waited > CONNECT_TIMEOUT_MS) {
-                    return giveUp("Server tidak bisa dihubungi dalam 2 menit. Periksa jaringan dan alamat server.")
+                    return giveUp(getString(R.string.err_connect_timeout))
                 }
             }
             main.postDelayed(this, 5000)
@@ -161,8 +163,8 @@ class OvpnService : VpnService() {
     private fun onHold(arg: String) = synchronized(netLock) {
         holdPending = true
         if (!online) {
-            VpnState.update { it.copy(step = "Menunggu jaringan. VPN mati otomatis setelah 5 menit.") }
-            updateNotification("Menunggu jaringan…")
+            VpnState.update { it.copy(step = getString(R.string.step_wait_network)) }
+            updateNotification(getString(R.string.notif_wait_network))
             return@synchronized
         }
         // A link that fails instantly would otherwise loop through hold hundreds of times a second.
@@ -180,7 +182,7 @@ class OvpnService : VpnService() {
         when (intent?.action) {
             ACTION_DISCONNECT -> if (running) stopVpn() else stopSelf()
             else -> {
-                startForeground(1, notification("Menghubungkan…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
+                startForeground(1, notification(getString(R.string.notif_connecting)), ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
                 getSystemService(NotificationManager::class.java).cancel(2)
                 if (!running) {
                     running = true
@@ -194,7 +196,7 @@ class OvpnService : VpnService() {
 
     /** Another VPN app took over (or the user revoked us in Settings). */
     override fun onRevoke() {
-        AppLog.add("Izin VPN dicabut atau diambil alih aplikasi VPN lain")
+        AppLog.add(getString(R.string.log_revoked))
         stopVpn()
     }
 
@@ -207,7 +209,7 @@ class OvpnService : VpnService() {
         if (stopping) return
         stopping = true
         VpnState.update { it.copy(phase = Phase.Disconnecting, step = null) }
-        AppLog.add("Memutuskan sambungan")
+        AppLog.add(getString(R.string.log_disconnecting))
         send("signal SIGINT\n")
         val p = process
         thread(name = "ovpn-reaper") {
@@ -226,9 +228,9 @@ class OvpnService : VpnService() {
         var failure: String? = null
         try {
             profile = ProfileStore.load(this)
-            profile.problem()?.let { throw IllegalStateException(it) }
+            profile.problem()?.let { throw IllegalStateException(getString(it)) }
             VpnState.update { VpnSnapshot(phase = Phase.Connecting, server = "${profile.host}:${profile.port}") }
-            AppLog.add("Menyambung ke ${profile.host}:${profile.port} (${profile.proto})")
+            AppLog.add(getString(R.string.log_connecting_to, "${profile.host}:${profile.port}", profile.proto))
 
             val sockFile = File(cacheDir, "mgmt.sock").apply { delete() }
             val config = Ovpn.buildConfig(profile.ovpn, profile.host, profile.port, profile.proto, sockFile.path)
@@ -253,10 +255,8 @@ class OvpnService : VpnService() {
                     proc.inputStream.bufferedReader().forEachLine { line ->
                         AppLog.fromOpenVpn(line)
                         // Bad options make openvpn exit before the management socket is up, so this is the only trace.
-                        if ("Options error:" in line) fatal = if (profile.hasOvpn) {
-                            "File .ovpn tidak bisa dipakai. Detailnya ada di Log aplikasi."
-                        } else {
-                            "Server ini butuh sertifikat dari file .ovpn. Impor file-nya di Pengaturan."
+                        if ("Options error:" in line) {
+                            fatal = getString(if (profile.hasOvpn) R.string.err_ovpn_unusable else R.string.err_needs_cert)
                         }
                     }
                 }
@@ -310,10 +310,10 @@ class OvpnService : VpnService() {
             runCatching { server.close() }
             runCatching { bound.close() }
             sockFile.delete()
-            failure = fatal ?: "OpenVPN berhenti sendiri. Coba sambungkan lagi.".takeIf { !stopping }
+            failure = fatal ?: getString(R.string.err_openvpn_stopped).takeIf { !stopping }
         } catch (e: Exception) {
             Log.e(TAG, "sesi gagal", e)
-            failure = e.message ?: "Gagal memulai VPN."
+            failure = e.message ?: getString(R.string.err_start_failed)
         } finally {
             runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback) }
             main.removeCallbacks(evaluateNetwork)
@@ -327,7 +327,7 @@ class OvpnService : VpnService() {
             waitForNextTotp = false
             // A finished session leaves nothing behind on screen except the reason it failed, if any.
             VpnState.flow.value = VpnSnapshot(error = failure)
-            AppLog.add(failure?.let { "Gagal: $it" } ?: "Terputus")
+            AppLog.add(failure?.let { getString(R.string.log_failed, it) } ?: getString(R.string.log_disconnected))
             running = false
             stopForeground(STOP_FOREGROUND_REMOVE)
             // The ongoing notification is gone now; a VPN that switched itself off must not go unnoticed.
@@ -357,22 +357,22 @@ class OvpnService : VpnService() {
     private fun onPassword(arg: String) {
         if (arg.startsWith("Verification Failed")) {
             authFailures++
-            AppLog.add("Login ditolak server (percobaan $authFailures dari $MAX_AUTH_FAILURES)")
+            AppLog.add(getString(R.string.log_auth_rejected, authFailures, MAX_AUTH_FAILURES))
             waitForNextTotp = true
             if (authFailures >= MAX_AUTH_FAILURES) {
-                giveUp("Login ditolak server ${authFailures}x. Periksa username, password, dan TOTP seed.")
+                giveUp(getString(R.string.err_auth_rejected, authFailures))
             }
             return
         }
         if (!arg.startsWith("Need 'Auth'")) return
         if (waitForNextTotp) {
             // The server already saw the current code; replaying it fails, so wait for the next 30 s window.
-            VpnState.update { it.copy(step = "Menunggu kode TOTP baru") }
+            VpnState.update { it.copy(step = getString(R.string.step_wait_totp)) }
             val until = SystemClock.elapsedRealtime() + (Totp.secondsToNextWindow(System.currentTimeMillis() / 1000) + 1) * 1000
             while (!stopping && SystemClock.elapsedRealtime() < until) Thread.sleep(200)
             waitForNextTotp = false
         }
-        AppLog.add("Mengirim username dan kode TOTP baru")
+        AppLog.add(getString(R.string.log_sending_auth))
         val otp = Totp.code(profile.totpSeed, System.currentTimeMillis() / 1000)
         val password = Totp.scrv1(profile.password, otp)
         send("username 'Auth' ${Ovpn.quote(profile.username)}\npassword 'Auth' ${Ovpn.quote(password)}\n")
@@ -427,7 +427,7 @@ class OvpnService : VpnService() {
 
         val tun = runCatching { builder.establish() }.onFailure { Log.e(TAG, "establish gagal", it) }.getOrNull()
         if (tun == null) {
-            fatal = "Android menolak membuka tunnel. Izinkan VPN untuk aplikasi ini lalu coba lagi."
+            fatal = getString(R.string.err_tunnel_refused)
         }
         return tun
     }
@@ -447,18 +447,18 @@ class OvpnService : VpnService() {
                         localIp = f.getOrNull(3)?.takeIf(String::isNotEmpty),
                     )
                 }
-                AppLog.add("Terhubung, IP tunnel ${f.getOrNull(3)}")
-                updateNotification("Terhubung ke ${VpnState.flow.value.server}", connected = true)
+                AppLog.add(getString(R.string.log_connected, f.getOrNull(3).orEmpty()))
+                updateNotification(getString(R.string.notif_connected, VpnState.flow.value.server.orEmpty()), connected = true)
             }
             "EXITING" -> Unit
             else -> {
                 val step = when (name) {
-                    "RESOLVE", "TCP_CONNECT", "CONNECTING" -> "Menghubungi server"
-                    "WAIT" -> "Menunggu jawaban server"
-                    "AUTH" -> "Login dengan TOTP"
-                    "GET_CONFIG" -> "Mengambil konfigurasi"
-                    "ASSIGN_IP", "ADD_ROUTES" -> "Menyiapkan tunnel"
-                    "RECONNECTING" -> "Koneksi terputus, menyambung ulang"
+                    "RESOLVE", "TCP_CONNECT", "CONNECTING" -> getString(R.string.step_contacting)
+                    "WAIT" -> getString(R.string.step_wait_server)
+                    "AUTH" -> getString(R.string.step_auth)
+                    "GET_CONFIG" -> getString(R.string.step_config)
+                    "ASSIGN_IP", "ADD_ROUTES" -> getString(R.string.step_tunnel)
+                    "RECONNECTING" -> getString(R.string.step_reconnecting)
                     else -> null
                 }
                 if (stopping) return
@@ -467,7 +467,7 @@ class OvpnService : VpnService() {
                     val wasUp = it.connectedAt != null
                     it.copy(phase = if (wasUp) Phase.Reconnecting else Phase.Connecting, step = step, rxRate = 0f, txRate = 0f)
                 }
-                if (name == "RECONNECTING") updateNotification("Menyambung ulang…")
+                if (name == "RECONNECTING") updateNotification(getString(R.string.notif_reconnecting))
             }
         }
     }
@@ -507,7 +507,7 @@ class OvpnService : VpnService() {
         val nm = getSystemService(NotificationManager::class.java)
         // Default importance (kept silent) is the lowest level that still gets an icon in the status bar.
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Status VPN", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            NotificationChannel(CHANNEL, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 setSound(null, null)
                 enableVibration(false)
             },
@@ -527,7 +527,7 @@ class OvpnService : VpnService() {
             .setAutoCancel(!ongoing)
             .setOnlyAlertOnce(true)
             .setStyle(Notification.BigTextStyle().bigText(text))
-            .apply { if (ongoing) addAction(Notification.Action.Builder(null, "Putuskan", stop).build()) }
+            .apply { if (ongoing) addAction(Notification.Action.Builder(null, getString(R.string.notif_disconnect), stop).build()) }
             .build()
     }
 

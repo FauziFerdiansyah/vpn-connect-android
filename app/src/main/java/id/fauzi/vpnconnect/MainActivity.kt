@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
 import android.net.VpnService
 import android.os.Build
@@ -25,8 +26,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 
 private enum class Screen { Main, Settings, Log }
+
+private const val KEY_SCREEN = "screen"
 
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("ui", Context.MODE_PRIVATE) }
@@ -38,6 +42,9 @@ class MainActivity : ComponentActivity() {
     private var saved by mutableStateOf(Profile())
     private var screen by mutableStateOf(Screen.Main)
     private var settingsMessage by mutableStateOf<String?>(null)
+    private var language by mutableStateOf(AppLanguage.System)
+
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
     private val importOvpn = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -45,7 +52,7 @@ class MainActivity : ComponentActivity() {
             contentResolver.openInputStream(uri)!!.use { it.readBytes() }.takeIf { it.size <= 1 shl 20 }!!.decodeToString()
         }.getOrNull()
         if (text == null || ("<ca>" !in text && "remote " !in text && "client" !in text)) {
-            settingsMessage = "File itu bukan profil OpenVPN. Pilih file berakhiran .ovpn."
+            settingsMessage = getString(R.string.import_not_ovpn)
             return@registerForActivityResult
         }
         settingsMessage = null
@@ -62,6 +69,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         saved = ProfileStore.load(this)
+        language = AppLanguage.current(this)
+        // Android 12 rebuilds the activity to switch language; come back to the screen the user was on.
+        if (savedInstanceState?.getString(KEY_SCREEN) == Screen.Settings.name) openSettings()
         // Ask for the panel's fastest mode (90/120 Hz); some OEM skins hold unknown apps at 60 Hz otherwise.
         display?.let { d ->
             d.supportedModes
@@ -89,7 +99,8 @@ class MainActivity : ComponentActivity() {
             Crossfade(screen, label = "screen") { current ->
                 when (current) {
                     Screen.Settings -> SettingsScreen(
-                        draft = draft, p = p, message = settingsMessage,
+                        draft = draft, p = p, message = settingsMessage, language = language,
+                        onLanguage = ::changeLanguage,
                         onChange = { draft = it },
                         onImport = { importOvpn.launch(arrayOf("*/*")) },
                         onSave = ::saveSettings,
@@ -104,7 +115,7 @@ class MainActivity : ComponentActivity() {
                         onBack = { screen = Screen.Main },
                     )
                     Screen.Main -> VpnScreen(
-                        s = snapshot, p = p, mode = ThemeMode.entries[mode], setupProblem = saved.problem(),
+                        s = snapshot, p = p, mode = ThemeMode.entries[mode], setupProblem = saved.problem()?.let { stringResource(it) },
                         onCycleTheme = {
                             mode = (mode + 1) % ThemeMode.entries.size
                             prefs.edit().putInt("theme", mode).apply()
@@ -125,13 +136,32 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun saveSettings() {
-        settingsMessage = draft.problem()
+        settingsMessage = draft.problem()?.let(::getString)
         if (settingsMessage != null) return
         ProfileStore.save(this, draft)
         saved = ProfileStore.load(this)
         screen = Screen.Main
         val active = VpnState.flow.value.phase != Phase.Disconnected
-        Toast.makeText(this, if (active) "Tersimpan. Berlaku di sambungan berikutnya." else "Pengaturan tersimpan.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (active) R.string.saved_next else R.string.saved, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun changeLanguage(choice: AppLanguage) {
+        if (choice == language) return
+        AppLanguage.set(this, choice)
+        language = choice
+        settingsMessage = null
+        if (AppLanguage.needsRecreate) recreate()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The language can also be changed from the system "App languages" screen.
+        language = AppLanguage.current(this)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_SCREEN, screen.name)
     }
 
     private fun toggle() {

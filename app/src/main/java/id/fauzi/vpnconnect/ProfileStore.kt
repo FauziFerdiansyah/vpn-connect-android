@@ -1,6 +1,7 @@
 package id.fauzi.vpnconnect
 
 import android.content.Context
+import androidx.annotation.StringRes
 import java.io.File
 import java.util.Properties
 
@@ -15,15 +16,16 @@ data class Profile(
 ) {
     val hasOvpn get() = ovpn.isNotBlank()
 
-    /** First problem that would stop a connection, phrased for the settings screen; null when ready. */
-    fun problem(): String? = when {
+    /** First problem that would stop a connection, as a message for the settings screen; null when ready. */
+    @StringRes
+    fun problem(): Int? = when {
         // The .ovpn file is optional: without one the app builds a plain client config from the fields below.
-        username.isBlank() -> "Username belum diisi."
-        password.isEmpty() -> "Password belum diisi."
+        username.isBlank() -> R.string.problem_username
+        password.isEmpty() -> R.string.problem_password
         runCatching { Totp.base32Decode(totpSeed).isNotEmpty() }.getOrDefault(false).not() ->
-            "TOTP seed harus base32 (huruf A-Z dan angka 2-7)."
-        host.isBlank() -> "Alamat server belum diisi."
-        (port.toIntOrNull() ?: 0) !in 1..65535 -> "Port harus angka 1-65535."
+            R.string.problem_seed
+        host.isBlank() -> R.string.problem_host
+        (port.toIntOrNull() ?: 0) !in 1..65535 -> R.string.problem_port
         else -> null
     }
 }

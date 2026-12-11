@@ -35,6 +35,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.annotation.StringRes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
@@ -69,6 +70,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -87,7 +89,7 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.math.sin
 
-enum class ThemeMode(val label: String) { System("Auto"), Light("Terang"), Dark("Gelap") }
+enum class ThemeMode(@StringRes val label: Int) { System(R.string.theme_auto), Light(R.string.theme_light), Dark(R.string.theme_dark) }
 
 class Palette(
     val bgTop: Color, val bgBottom: Color,
@@ -214,18 +216,20 @@ fun VpnScreen(
                 Spacer(Modifier.weight(1f))
                 ThemeButton(mode, p, onCycleTheme)
                 Spacer(Modifier.width(8.dp))
-                IconButton("Pengaturan", p, onOpenSettings) { drawSliders(p.text) }
+                IconButton(stringResource(R.string.settings), p, onOpenSettings) { drawSliders(p.text) }
             }
 
             Spacer(Modifier.height(36.dp))
             Text(
-                when (s.phase) {
-                    Phase.Disconnected -> "Terputus"
-                    Phase.Connecting -> "Menghubungkan"
-                    Phase.Connected -> "Terhubung"
-                    Phase.Reconnecting -> "Menyambung ulang"
-                    Phase.Disconnecting -> "Memutuskan"
-                },
+                stringResource(
+                    when (s.phase) {
+                        Phase.Disconnected -> R.string.phase_disconnected
+                        Phase.Connecting -> R.string.phase_connecting
+                        Phase.Connected -> R.string.phase_connected
+                        Phase.Reconnecting -> R.string.phase_reconnecting
+                        Phase.Disconnecting -> R.string.phase_disconnecting
+                    },
+                ),
                 color = p.text, fontSize = 36.sp, fontWeight = FontWeight.Bold,
             )
             Spacer(Modifier.height(6.dp))
@@ -240,9 +244,9 @@ fun VpnScreen(
                 text = when {
                     error != null -> error
                     s.phase == Phase.Connected && s.connectedAt != null -> fmtDuration(now - s.connectedAt)
-                    s.phase == Phase.Disconnected && setupProblem != null -> "Lengkapi Pengaturan dulu. $setupProblem"
-                    s.phase == Phase.Disconnected -> "VPN lain yang aktif otomatis diputus saat menyambung."
-                    else -> s.step ?: "Menyiapkan"
+                    s.phase == Phase.Disconnected && setupProblem != null -> stringResource(R.string.setup_problem, setupProblem)
+                    s.phase == Phase.Disconnected -> stringResource(R.string.takeover_hint)
+                    else -> s.step ?: stringResource(R.string.preparing)
                 },
                 color = if (error != null) p.danger else p.textDim,
                 fontSize = if (s.phase == Phase.Connected) 22.sp else 15.sp,
@@ -253,22 +257,22 @@ fun VpnScreen(
             Spacer(Modifier.height(18.dp))
             PowerToggle(on, busy, enabled = s.phase != Phase.Disconnecting, p = p, onClick = onToggle)
             Spacer(Modifier.height(14.dp))
-            Text(if (on) "Ketuk untuk memutus" else if (setupProblem != null) "Ketuk untuk membuka Pengaturan" else "Ketuk untuk menyambung", color = p.textDim, fontSize = 13.sp)
+            Text(stringResource(if (on) R.string.tap_disconnect else if (setupProblem != null) R.string.tap_settings else R.string.tap_connect), color = p.textDim, fontSize = 13.sp)
 
             Spacer(Modifier.height(30.dp))
             TrafficCard(s, p)
             Spacer(Modifier.height(14.dp))
             Column(Modifier.fillMaxWidth().glass(p, CardShape).padding(horizontal = 20.dp, vertical = 8.dp)) {
-                DetailRow("Server", s.server ?: "Belum tersambung", p)
-                DetailRow("IP tunnel", s.localIp ?: "Belum ada", p)
-                DetailRow("Total unduh", fmtBytes(s.rxTotal.toDouble()), p)
-                DetailRow("Total unggah", fmtBytes(s.txTotal.toDouble()), p)
+                DetailRow(stringResource(R.string.detail_server), s.server ?: stringResource(R.string.not_connected), p)
+                DetailRow(stringResource(R.string.detail_ip), s.localIp ?: stringResource(R.string.none_yet), p)
+                DetailRow(stringResource(R.string.total_down), fmtBytes(s.rxTotal.toDouble()), p)
+                DetailRow(stringResource(R.string.total_up), fmtBytes(s.txTotal.toDouble()), p)
             }
             Spacer(Modifier.height(14.dp))
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 52.dp).glass(p, CircleShape).clickable(role = Role.Button, onClick = onOpenLog),
                 contentAlignment = Alignment.Center,
-            ) { Text("Log aplikasi", color = p.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+            ) { Text(stringResource(R.string.app_log), color = p.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
             Spacer(Modifier.height(20.dp))
         }
     }
@@ -284,11 +288,13 @@ private fun DetailRow(label: String, value: String, p: Palette) {
 
 @Composable
 private fun ThemeButton(mode: ThemeMode, p: Palette, onClick: () -> Unit) {
+    val label = stringResource(mode.label)
+    val description = stringResource(R.string.theme_cd, label)
     Row(
         Modifier.glass(p, CircleShape)
-            .clickable(role = Role.Button, onClickLabel = "Ganti tema", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.theme_change), onClick = onClick)
             .heightIn(min = 48.dp).padding(horizontal = 16.dp)
-            .semantics { contentDescription = "Tema: ${mode.label}" },
+            .semantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Canvas(Modifier.size(18.dp)) {
@@ -315,7 +321,7 @@ private fun ThemeButton(mode: ThemeMode, p: Palette, onClick: () -> Unit) {
             }
         }
         Spacer(Modifier.width(8.dp))
-        Text(mode.label, color = p.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(label, color = p.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -328,6 +334,8 @@ private fun PowerToggle(on: Boolean, busy: Boolean, enabled: Boolean, p: Palette
     val haptics = LocalHapticFeedback.current
     val pill = RoundedCornerShape(50)
 
+    val toggleLabel = stringResource(R.string.vpn_toggle_cd)
+    val toggleState = stringResource(if (on) R.string.state_on else R.string.state_off)
     Box(
         Modifier.size(212.dp, 112.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
@@ -336,8 +344,8 @@ private fun PowerToggle(on: Boolean, busy: Boolean, enabled: Boolean, p: Palette
                 onClick()
             }
             .semantics {
-                contentDescription = "Sambungan VPN"
-                stateDescription = if (on) "Menyala" else "Mati"
+                contentDescription = toggleLabel
+                stateDescription = toggleState
             },
     ) {
         Box(Modifier.matchParentSize().glass(p, pill))
@@ -375,8 +383,8 @@ private fun TrafficCard(s: VpnSnapshot, p: Palette) {
     val live = s.phase == Phase.Connected
     Column(Modifier.fillMaxWidth().glass(p, CardShape).padding(vertical = 14.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RateTile("Unduh", s.rxRate.takeIf { live }, p.down, false, p, Modifier.weight(1f))
-            RateTile("Unggah", s.txRate.takeIf { live }, p.textDim, true, p, Modifier.weight(1f))
+            RateTile(stringResource(R.string.download), s.rxRate.takeIf { live }, p.down, false, p, Modifier.weight(1f))
+            RateTile(stringResource(R.string.upload), s.txRate.takeIf { live }, p.textDim, true, p, Modifier.weight(1f))
         }
         Spacer(Modifier.height(12.dp))
         if (s.history.isEmpty()) {
@@ -384,12 +392,13 @@ private fun TrafficCard(s: VpnSnapshot, p: Palette) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(p.text.copy(alpha = 0.14f)))
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    if (live) "Menunggu data lalu lintas pertama." else "Grafik lalu lintas terisi setelah VPN tersambung.",
+                    stringResource(if (live) R.string.waiting_traffic else R.string.chart_empty),
                     color = p.textDim, fontSize = 13.sp, textAlign = TextAlign.Center,
                 )
             }
         } else {
             val peak = max(s.history.maxOf { max(it.rx, it.tx) }, 1024f)
+            val chartDescription = stringResource(R.string.chart_cd, fmtRate(peak))
             val scale = animateFloatAsState(peak, tween(700), label = "peak")
             // The clock is read only while drawing, so a frame redraws the chart without recomposing the card.
             val sweeping = live || s.phase == Phase.Reconnecting
@@ -404,17 +413,15 @@ private fun TrafficCard(s: VpnSnapshot, p: Palette) {
             }
             // Edge to edge of the card: sharp in the middle, a blurred copy fading out at both ends.
             Box(
-                Modifier.fillMaxWidth().height(124.dp).semantics {
-                    contentDescription = "Grafik laju unduh dan unggah 60 detik terakhir, puncak ${fmtRate(peak)}"
-                },
+                Modifier.fillMaxWidth().height(124.dp).semantics { contentDescription = chartDescription },
             ) {
                 Canvas(Modifier.matchParentSize().edgeMask(SharpStops), draw)
                 Canvas(Modifier.matchParentSize().edgeMask(SoftStops).blur(5.dp), draw)
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("60 detik terakhir", color = p.textDim, fontSize = 12.sp)
-                Text("puncak ${fmtRate(peak)}", color = p.textDim, fontSize = 12.sp, style = Tabular)
+                Text(stringResource(R.string.last_60), color = p.textDim, fontSize = 12.sp)
+                Text(stringResource(R.string.peak, fmtRate(peak)), color = p.textDim, fontSize = 12.sp, style = Tabular)
             }
         }
     }
