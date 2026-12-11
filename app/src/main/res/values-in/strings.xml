@@ -157,4 +157,9 @@
     <string name="backup_do_import">Impor</string>
     <string name="pass_show">Tampilkan kata sandi</string>
     <string name="pass_hide">Sembunyikan kata sandi</string>
+    <string name="updated_title">Berhasil diperbarui</string>
+    <string name="updated_version">Versi %1$s</string>
+    <string name="updated_whats_new">Yang baru</string>
+    <string name="updated_kept">Pengaturan dan akun Anda tetap seperti sebelumnya.</string>
+    <string name="updated_ok">Oke</string>
 </resources>

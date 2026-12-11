@@ -123,6 +123,7 @@ class MainActivity : ComponentActivity() {
         autoUpdate = Updater.autoEnabled(this)
         themeMode = prefs.getInt("theme", 0)
         dismissedUpdate = Updater.dismissed(this)
+        Updater.announceIfUpdated(this)
         // Android 12 rebuilds the activity to switch language; come back to the screen the user was on.
         if (savedInstanceState?.getString(KEY_SCREEN) == Screen.Settings.name) openSettings()
         // Ask for the panel's fastest mode (90/120 Hz); some OEM skins hold unknown apps at 60 Hz otherwise.
@@ -150,6 +151,7 @@ class MainActivity : ComponentActivity() {
             BackHandler(enabled = screen != Screen.Main) { screen = Screen.Main }
             val log by AppLog.lines.collectAsState()
             val update by Updater.state.collectAsState()
+            val justUpdated by Updater.justUpdated.collectAsState()
             val popup = update.takeIf {
                 when (it) {
                     is UpdateUi.Available -> it.release.version != dismissedUpdate
@@ -169,6 +171,9 @@ class MainActivity : ComponentActivity() {
                     },
                     onOpenUrl = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) },
                 )
+            }
+            justUpdated?.let { (version, notes) ->
+                UpdatedDialog(version, notes, p) { Updater.justUpdated.value = null }
             }
             backupPrompt?.let { prompt ->
                 BackupDialog(prompt, p, onSubmit = ::submitBackupPassphrase, onCancel = {

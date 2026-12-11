@@ -160,4 +160,9 @@
     <string name="backup_do_import">Import</string>
     <string name="pass_show">Show passphrase</string>
     <string name="pass_hide">Hide passphrase</string>
+    <string name="updated_title">Update complete</string>
+    <string name="updated_version">Version %1$s</string>
+    <string name="updated_whats_new">What\'s new</string>
+    <string name="updated_kept">Your settings and account are unchanged.</string>
+    <string name="updated_ok">OK</string>
 </resources>

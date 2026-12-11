@@ -49,6 +49,11 @@ object Updater {
 
     val state = MutableStateFlow<UpdateUi>(UpdateUi.Idle)
 
+    /** Set once after the app starts on a newer version: the version, and its notes (null while they load, "" if none). */
+    val justUpdated = MutableStateFlow<Pair<String, String?>?>(null)
+    private const val KEY_LAST_RUN = "last_run_version"
+    private const val KEY_NOTES_PREFIX = "release_notes_"
+
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE)
 
     fun autoEnabled(ctx: Context) = prefs(ctx).getBoolean(KEY_AUTO, true)
@@ -60,6 +65,41 @@ object Updater {
     fun dismiss(ctx: Context, release: Release) = prefs(ctx).edit().putString(KEY_DISMISSED, release.version).apply()
 
     private fun installedCode(ctx: Context): Long = ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode
+
+    /**
+     * Compares this version with the one that ran last time, so updates installed any way (in-app or by hand) are
+     * announced once. Notes come from the release downloaded in-app, else from GitHub when update checks are on.
+     */
+    fun announceIfUpdated(ctx: Context) {
+        val app = ctx.applicationContext
+        val p = prefs(app)
+        val current = installedVersion(app)
+        // Versions before 1.12 did not record themselves; an existing setup means this start follows an update.
+        val previous = p.getString(KEY_LAST_RUN, null) ?: if (java.io.File(app.filesDir, "vpn.properties").exists()) "0" else null
+        p.edit().putString(KEY_LAST_RUN, current).apply()
+        if (previous == null || !isNewer(current, previous)) return
+        val saved = p.getString(KEY_NOTES_PREFIX + current, null)
+        p.edit().apply { p.all.keys.filter { it.startsWith(KEY_NOTES_PREFIX) }.forEach(::remove) }.apply()
+        when {
+            saved != null -> justUpdated.value = current to saved
+            !autoEnabled(app) -> justUpdated.value = current to ""
+            else -> {
+                justUpdated.value = current to null
+                thread(name = "update-notes") {
+                    val notes = runCatching {
+                        val conn = open("https://api.github.com/repos/FauziFerdiansyah/vpn-connect-android/releases/tags/v$current")
+                            .apply { setRequestProperty("Accept", "application/vnd.github+json") }
+                        try {
+                            if (conn.responseCode != 200) "" else JSONObject(conn.inputStream.bufferedReader().readText()).optString("body")
+                        } finally {
+                            conn.disconnect()
+                        }
+                    }.getOrDefault("")
+                    if (justUpdated.value?.first == current) justUpdated.value = current to notes
+                }
+            }
+        }
+    }
 
     fun installedVersion(ctx: Context): String = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()
 
@@ -208,6 +248,8 @@ object Updater {
 
     private fun install(ctx: Context, file: File, release: Release) {
         state.value = UpdateUi.Installing(release)
+        // Kept for the "update complete" popup after the restart, so it needs no network.
+        prefs(ctx).edit().putString(KEY_NOTES_PREFIX + release.version, release.notes).commit()
         installing = release
         runCatching {
             val installer = ctx.packageManager.packageInstaller
