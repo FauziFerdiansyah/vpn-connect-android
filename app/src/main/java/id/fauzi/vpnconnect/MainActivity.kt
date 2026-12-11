@@ -257,7 +257,7 @@ class MainActivity : ComponentActivity() {
         val prompt = backupPrompt ?: return
         if (prompt.mode == BackupMode.Export) {
             exportPassphrase = passphrase
-            exportTarget.launch("vpn-connect-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())}.${Backup.EXTENSION}")
+            exportTarget.launch("VPN-Connect-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())}.${Backup.EXTENSION}")
             return
         }
         val file = importFile ?: return
