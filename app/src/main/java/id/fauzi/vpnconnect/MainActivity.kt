@@ -60,15 +60,16 @@ class MainActivity : ComponentActivity() {
         backupPrompt = backupPrompt?.copy(busy = true, error = null)
         val data = currentBackup()
         thread(name = "backup-export") {
-            val ok = runCatching {
-                val text = Backup.encrypt(data, passphrase)
-                contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
-            }.isSuccess
+            val ok = withMinimumDuration {
+                runCatching {
+                    val text = Backup.encrypt(data, passphrase)
+                    contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+                }.isSuccess
+            }
             runOnUiThread {
                 if (ok) {
                     exportPassphrase = null
-                    backupPrompt = null
-                    Toast.makeText(this, R.string.backup_saved, Toast.LENGTH_SHORT).show()
+                    finishBackup(getString(R.string.backup_saved))
                 } else {
                     backupPrompt = backupPrompt?.copy(busy = false, error = R.string.backup_err_write)
                 }
@@ -263,7 +264,7 @@ class MainActivity : ComponentActivity() {
         val file = importFile ?: return
         backupPrompt = prompt.copy(busy = true, error = null)
         thread(name = "backup-import") {
-            val result = runCatching { Backup.decrypt(file, passphrase) }
+            val result = withMinimumDuration { runCatching { Backup.decrypt(file, passphrase) } }
             runOnUiThread {
                 result.onSuccess(::restoreBackup).onFailure { e ->
                     val message = when ((e as? BackupException)?.kind) {
@@ -278,10 +279,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Fast phones finish in a blink; holding the working state briefly lets the loading animation register. */
+    private fun <T> withMinimumDuration(block: () -> T): T {
+        val start = android.os.SystemClock.elapsedRealtime()
+        return block().also { Thread.sleep((900 - (android.os.SystemClock.elapsedRealtime() - start)).coerceAtLeast(0)) }
+    }
+
+    /** Shows the success state in the popup for a moment, then closes it. */
+    private fun finishBackup(message: String, then: () -> Unit = {}) {
+        backupPrompt = backupPrompt?.copy(busy = false, error = null, done = message)
+        window.decorView.postDelayed({
+            backupPrompt = null
+            then()
+        }, 1300)
+    }
+
     /** Replaces the whole setup with the backup, the same way the macOS and Windows apps do. */
     private fun restoreBackup(b: BackupData) {
         importFile = null
-        backupPrompt = null
         ProfileStore.save(
             this,
             Profile(
@@ -296,8 +311,10 @@ class MainActivity : ComponentActivity() {
         themeMode = when (b.theme) { "light" -> 1; "dark" -> 2; else -> 0 }
         prefs.edit().putInt("theme", themeMode).apply()
         val source = when (b.exportedFrom) { "macos" -> "macOS"; "windows" -> "Windows"; "android" -> "Android"; else -> b.exportedFrom.ifEmpty { "VPN Connect" } }
-        Toast.makeText(this, getString(R.string.backup_restored, source), Toast.LENGTH_LONG).show()
-        changeLanguage(AppLanguage.entries.firstOrNull { it.tag == b.language } ?: AppLanguage.System)
+        // The language switch can rebuild the activity on Android 12, so it waits until the popup has closed.
+        finishBackup(getString(R.string.backup_restored, source)) {
+            changeLanguage(AppLanguage.entries.firstOrNull { it.tag == b.language } ?: AppLanguage.System)
+        }
     }
 
     private fun openSettings() {

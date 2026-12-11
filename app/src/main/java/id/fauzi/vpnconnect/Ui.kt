@@ -286,7 +286,11 @@ fun VpnScreen(
 
 /** Rounded button: glass by default, orange-yellow gradient when it is the main action. */
 @Composable
-fun ActionPill(label: String, p: Palette, modifier: Modifier = Modifier, accent: Boolean = false, onClick: () -> Unit) {
+fun ActionPill(
+    label: String, p: Palette, modifier: Modifier = Modifier, accent: Boolean = false,
+    icon: (DrawScope.(Color) -> Unit)? = null, onClick: () -> Unit,
+) {
+    val ink = if (accent) Color(0xFF2A1602) else p.text
     Box(
         modifier.heightIn(min = 46.dp).clip(CircleShape)
             .then(if (accent) Modifier.background(Brush.horizontalGradient(listOf(AccentOrange, AccentYellow))) else Modifier.glass(p, CircleShape))
@@ -294,7 +298,13 @@ fun ActionPill(label: String, p: Palette, modifier: Modifier = Modifier, accent:
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (accent) Color(0xFF2A1602) else p.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Canvas(Modifier.size(17.dp)) { icon(ink) }
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(label, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 

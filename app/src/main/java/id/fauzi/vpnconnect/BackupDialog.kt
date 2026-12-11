@@ -5,6 +5,16 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,7 +80,7 @@ import androidx.compose.ui.window.DialogProperties
 
 enum class BackupMode { Export, Import }
 
-data class BackupPrompt(val mode: BackupMode, val busy: Boolean = false, @StringRes val error: Int? = null)
+data class BackupPrompt(val mode: BackupMode, val busy: Boolean = false, @StringRes val error: Int? = null, val done: String? = null)
 
 private val DialogShape = RoundedCornerShape(32.dp)
 private val FieldShape = RoundedCornerShape(14.dp)
@@ -82,7 +92,7 @@ fun BackupDialog(prompt: BackupPrompt, p: Palette, onSubmit: (String) -> Unit, o
     var pass by remember { mutableStateOf("") }
     val export = prompt.mode == BackupMode.Export
     val longEnough = pass.length >= Backup.MIN_PASSPHRASE
-    val ready = !prompt.busy && pass.length >= (if (export) Backup.MIN_PASSPHRASE else 1)
+    val ready = !prompt.busy && prompt.done == null && pass.length >= (if (export) Backup.MIN_PASSPHRASE else 1)
     val submit = { if (ready) onSubmit(pass) }
     Dialog(
         onDismissRequest = { if (!prompt.busy) onCancel() },
@@ -97,13 +107,7 @@ fun BackupDialog(prompt: BackupPrompt, p: Palette, onSubmit: (String) -> Unit, o
                 .padding(24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(46.dp).shadow(10.dp, CircleShape, ambientColor = AccentOrange, spotColor = AccentOrange)
-                        .background(Brush.linearGradient(listOf(AccentOrange, AccentYellow)), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Canvas(Modifier.size(22.dp)) { if (export) drawLock(OnAccent) else drawTrayDown(OnAccent) }
-                }
+                BadgeIcon(export, busy = prompt.busy, done = prompt.done != null)
                 Spacer(Modifier.width(14.dp))
                 Column {
                     Text(
@@ -111,8 +115,9 @@ fun BackupDialog(prompt: BackupPrompt, p: Palette, onSubmit: (String) -> Unit, o
                         color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        stringResource(if (export) R.string.backup_export_sub else R.string.backup_import_sub),
-                        color = p.textDim, fontSize = 14.sp,
+                        prompt.done ?: stringResource(if (export) R.string.backup_export_sub else R.string.backup_import_sub),
+                        color = if (prompt.done != null) AccentOrange else p.textDim, fontSize = 14.sp,
+                        fontWeight = if (prompt.done != null) FontWeight.SemiBold else FontWeight.Normal,
                     )
                 }
             }
@@ -186,6 +191,57 @@ fun BackupDialog(prompt: BackupPrompt, p: Palette, onSubmit: (String) -> Unit, o
     }
 }
 
+/**
+ * The round badge in the header. Working: a gradient ring spins around it, the badge breathes, and the glyph moves
+ * (the arrow drops into the tray on import, the lock snaps shut on export). Done: it turns into a check that pops in.
+ */
+@Composable
+private fun BadgeIcon(export: Boolean, busy: Boolean, done: Boolean) {
+    val loop = rememberInfiniteTransition(label = "backup")
+    val spin by loop.animateFloat(0f, 360f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "spin")
+    val breathe by loop.animateFloat(0.94f, 1.04f, infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
+    val travel by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = FastOutSlowInEasing)), label = "travel")
+    val pop by animateFloatAsState(if (done) 1f else 0f, spring(dampingRatio = 0.45f, stiffness = 380f), label = "pop")
+    val ring by animateFloatAsState(if (busy) 1f else 0f, tween(250), label = "ring")
+    Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
+        if (ring > 0f) {
+            Canvas(Modifier.matchParentSize().graphicsLayer { rotationZ = spin; alpha = ring }) {
+                drawArc(
+                    Brush.sweepGradient(listOf(AccentOrange.copy(alpha = 0f), AccentOrange, AccentYellow)),
+                    0f, 300f, false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
+        }
+        Box(
+            Modifier.size(46.dp)
+                .graphicsLayer { val s = if (busy) breathe else 1f + 0.08f * pop * (1f - pop); scaleX = s; scaleY = s }
+                .shadow(10.dp, CircleShape, ambientColor = AccentOrange, spotColor = AccentOrange)
+                .background(Brush.linearGradient(listOf(AccentOrange, AccentYellow)), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(22.dp)) {
+                when {
+                    done -> {
+                        val k = pop.coerceIn(0f, 1.2f)
+                        scale(k) {
+                            drawPath(
+                                Path().apply {
+                                    moveTo(size.width * 0.18f, size.height * 0.52f)
+                                    lineTo(size.width * 0.42f, size.height * 0.76f)
+                                    lineTo(size.width * 0.84f, size.height * 0.28f)
+                                },
+                                OnAccent, style = Stroke(size.width * 0.13f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                            )
+                        }
+                    }
+                    export -> drawLock(OnAccent, shackle = if (busy) travel else 1f)
+                    else -> drawTrayDown(OnAccent, drop = if (busy) travel else null)
+                }
+            }
+        }
+    }
+}
+
 /** One field, a key icon, an eye button to show what was typed, and an accent ring while focused. */
 @Composable
 private fun PassphraseField(
@@ -238,19 +294,35 @@ private fun PassphraseField(
     }
 }
 
-private fun DrawScope.drawLock(c: Color) {
+/** Padlock; [shackle] 0 = open (raised), 1 = shut. */
+fun DrawScope.drawLock(c: Color, shackle: Float = 1f) {
     val w = size.width
     val h = size.height
-    drawArc(c, 180f, 180f, false, Offset(w * 0.28f, h * 0.08f), Size(w * 0.44f, h * 0.5f), style = Stroke(w * 0.11f, cap = StrokeCap.Round))
+    val lift = (1f - shackle) * h * 0.14f
+    drawArc(c, 180f, 180f, false, Offset(w * 0.28f, h * 0.08f - lift), Size(w * 0.44f, h * 0.5f), style = Stroke(w * 0.11f, cap = StrokeCap.Round))
     drawRoundRect(c, Offset(w * 0.16f, h * 0.4f), Size(w * 0.68f, h * 0.52f), CornerRadius(w * 0.12f))
 }
 
-private fun DrawScope.drawTrayDown(c: Color) {
+/** Tray with an arrow going in: import. [drop] 0..1 animates the arrow falling in; null draws it at rest. */
+fun DrawScope.drawTrayDown(c: Color, drop: Float? = null) {
     val w = size.width
     val h = size.height
     val s = Stroke(w * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    drawLine(c, Offset(w * 0.5f, h * 0.08f), Offset(w * 0.5f, h * 0.55f), w * 0.1f, StrokeCap.Round)
-    drawPath(Path().apply { moveTo(w * 0.32f, h * 0.38f); lineTo(w * 0.5f, h * 0.56f); lineTo(w * 0.68f, h * 0.38f) }, c, style = s)
+    val dy = drop?.let { (it - 0.5f) * h * 0.5f } ?: 0f
+    val a = drop?.let { 1f - kotlin.math.abs(it - 0.5f) * 2f }?.coerceIn(0f, 1f)?.let { 0.25f + 0.75f * it } ?: 1f
+    val arrow = c.copy(alpha = c.alpha * a)
+    drawLine(arrow, Offset(w * 0.5f, h * 0.08f + dy), Offset(w * 0.5f, h * 0.55f + dy), w * 0.1f, StrokeCap.Round)
+    drawPath(Path().apply { moveTo(w * 0.32f, h * 0.38f + dy); lineTo(w * 0.5f, h * 0.56f + dy); lineTo(w * 0.68f, h * 0.38f + dy) }, arrow, style = s)
+    drawPath(Path().apply { moveTo(w * 0.1f, h * 0.6f); lineTo(w * 0.1f, h * 0.9f); lineTo(w * 0.9f, h * 0.9f); lineTo(w * 0.9f, h * 0.6f) }, c, style = s)
+}
+
+/** Tray with an arrow leaving it: export. */
+fun DrawScope.drawTrayUp(c: Color) {
+    val w = size.width
+    val h = size.height
+    val s = Stroke(w * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    drawLine(c, Offset(w * 0.5f, h * 0.1f), Offset(w * 0.5f, h * 0.57f), w * 0.1f, StrokeCap.Round)
+    drawPath(Path().apply { moveTo(w * 0.32f, h * 0.28f); lineTo(w * 0.5f, h * 0.1f); lineTo(w * 0.68f, h * 0.28f) }, c, style = s)
     drawPath(Path().apply { moveTo(w * 0.1f, h * 0.6f); lineTo(w * 0.1f, h * 0.9f); lineTo(w * 0.9f, h * 0.9f); lineTo(w * 0.9f, h * 0.6f) }, c, style = s)
 }
 

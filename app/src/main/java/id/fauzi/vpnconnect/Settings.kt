@@ -136,8 +136,8 @@ fun SettingsScreen(
                 Text(stringResource(R.string.backup_hint), color = p.textDim, fontSize = 14.sp)
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ActionPill(stringResource(R.string.backup_import), p, Modifier.weight(1f), onClick = onImportBackup)
-                    ActionPill(stringResource(R.string.backup_export), p, Modifier.weight(1f), onClick = onExportBackup)
+                    ActionPill(stringResource(R.string.backup_import), p, Modifier.weight(1f), icon = { drawTrayDown(it) }, onClick = onImportBackup)
+                    ActionPill(stringResource(R.string.backup_export), p, Modifier.weight(1f), icon = { drawTrayUp(it) }, onClick = onExportBackup)
                 }
             }
 

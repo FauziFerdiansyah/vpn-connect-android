@@ -16,9 +16,9 @@
     <string name="err_reconnect_timeout">Tidak bisa tersambung lagi selama 5 menit, jadi VPN dimatikan. Internet sekarang berjalan tanpa VPN.</string>
     <string name="err_connect_timeout">Server tidak bisa dihubungi dalam 2 menit. Periksa jaringan dan alamat server.</string>
     <string name="step_wait_network">Menunggu jaringan. VPN mati otomatis setelah 5 menit.</string>
-    <string name="notif_wait_network">Menunggu jaringan…</string>
-    <string name="notif_connecting">Menghubungkan…</string>
-    <string name="notif_reconnecting">Menyambung ulang…</string>
+    <string name="notif_wait_network">Menunggu jaringan</string>
+    <string name="notif_connecting">Menghubungkan</string>
+    <string name="notif_reconnecting">Menyambung ulang</string>
     <string name="notif_connected">Terhubung ke %1$s</string>
     <string name="notif_disconnect">Putuskan</string>
     <string name="notif_channel">Status VPN</string>
@@ -114,7 +114,7 @@
     <string name="update_later">Nanti</string>
     <string name="update_notes">Catatan rilis</string>
     <string name="update_downloading">Mengunduh, %1$d%%</string>
-    <string name="update_installing">Memasang…</string>
+    <string name="update_installing">Memasang</string>
     <string name="update_check_failed">Gagal mengecek pembaruan. Periksa koneksi.</string>
     <string name="update_download_failed">Gagal mengunduh. Coba lagi.</string>
     <string name="update_bad_hash">File unduhan tidak cocok dengan checksum rilis, jadi dihapus.</string>
@@ -124,7 +124,7 @@
     <string name="auto_update">Cek pembaruan otomatis</string>
     <string name="auto_update_hint">Sehari sekali aplikasi menanyakan rilis terbaru ke GitHub. Tidak ada data Anda atau VPN Anda yang dikirim.</string>
     <string name="check_now">Cek sekarang</string>
-    <string name="update_checking">Mengecek…</string>
+    <string name="update_checking">Mengecek</string>
     <string name="update_latest">Sudah versi terbaru.</string>
     <string name="installed_version">Terpasang: v%1$s</string>
     <string name="log_search">Cari di log</string>
@@ -133,12 +133,12 @@
     <string name="log_no_match">Tidak ada baris yang cocok.</string>
     <string name="section_backup">Cadangan</string>
     <string name="backup_hint">Pindahkan server, akun, seed TOTP, dan profil .ovpn ke HP lain. Berkas .vpnc dienkripsi dengan kata sandi yang Anda buat, dan bisa dibuka VPN Connect di Android, Mac, maupun Windows.</string>
-    <string name="backup_export">Ekspor…</string>
-    <string name="backup_import">Impor…</string>
+    <string name="backup_export">Ekspor</string>
+    <string name="backup_import">Impor</string>
     <string name="backup_export_title">Ekspor cadangan</string>
     <string name="backup_import_title">Impor cadangan</string>
-    <string name="backup_working">Mengenkripsi…</string>
-    <string name="backup_opening">Membuka…</string>
+    <string name="backup_working">Mengenkripsi</string>
+    <string name="backup_opening">Membuka</string>
     <string name="cancel">Batal</string>
     <string name="backup_saved">Cadangan tersimpan.</string>
     <string name="backup_restored">Cadangan dari %1$s dipasang.</string>
