@@ -68,7 +68,7 @@
     <string name="protocol_cd_selected">Protokol %1$s, dipilih</string>
     <string name="remote_hint">Alamat ini menggantikan baris remote di file .ovpn.</string>
     <string name="save">Simpan</string>
-    <string name="footer">Develop by fauzi-is-a.dev  ·  v%1$s</string>
+    <string name="footer">Develop by fauzi-is-a.dev</string>
     <string name="show">Lihat</string>
     <string name="hide">Tutup</string>
     <string name="totp_now">Kode TOTP saat ini</string>

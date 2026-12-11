@@ -9,7 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -77,7 +83,7 @@ fun UpdateDialog(
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 VersionChip("v$installedVersion", p, accent = false)
-                Text("\u2192", color = p.textDim, fontSize = 16.sp)
+                ArrowIcon(p.textDim, Modifier.size(16.dp))
                 VersionChip("v${release.version}", p, accent = true)
             }
             Spacer(Modifier.height(18.dp))
@@ -89,7 +95,7 @@ fun UpdateDialog(
                     Modifier.fillMaxWidth().heightIn(max = 200.dp).glass(p, RoundedCornerShape(20.dp))
                         .verticalScroll(rememberScrollState()).padding(16.dp),
                 ) {
-                    Text(notes, color = p.text, fontSize = 14.sp, lineHeight = 20.sp)
+                    ReleaseNotes(notes, p)
                 }
                 Spacer(Modifier.height(14.dp))
             }
@@ -144,5 +150,34 @@ private fun Progress(progress: Float, p: Palette) {
             Modifier.fillMaxWidth(shown.coerceIn(0f, 1f)).height(8.dp).clip(CircleShape)
                 .background(Brush.horizontalGradient(listOf(AccentOrange, AccentYellow))),
         )
+    }
+}
+
+private const val ARROW = "arrow"
+
+/** Release notes as headings and bullet rows; list dashes become dots and arrow characters become arrow icons. */
+@Composable
+private fun ReleaseNotes(notes: String, p: Palette) {
+    val inline = mapOf(
+        ARROW to InlineTextContent(Placeholder(14.sp, 14.sp, PlaceholderVerticalAlign.TextCenter)) { ArrowIcon(p.textDim, Modifier.fillMaxSize()) },
+    )
+    fun withIcons(text: String) = buildAnnotatedString {
+        text.split("\u2192").forEachIndexed { i, part ->
+            if (i > 0) appendInlineContent(ARROW, "\u2192")
+            append(part)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        notes.lines().forEach { raw ->
+            val line = raw.trim()
+            when {
+                line.isEmpty() -> Spacer(Modifier.height(4.dp))
+                line.startsWith("- ") || line.startsWith("* ") -> Row {
+                    Box(Modifier.padding(top = 8.dp, end = 10.dp)) { DotIcon(AccentOrange, 6.dp) }
+                    Text(withIcons(line.drop(2)), inlineContent = inline, color = p.text, fontSize = 14.sp, lineHeight = 20.sp)
+                }
+                else -> Text(withIcons(line), inlineContent = inline, color = p.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }

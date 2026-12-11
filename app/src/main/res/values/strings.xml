@@ -71,7 +71,7 @@
     <string name="protocol_cd_selected">Protocol %1$s, selected</string>
     <string name="remote_hint">This address replaces the remote lines in the .ovpn file.</string>
     <string name="save">Save</string>
-    <string name="footer">Developed by fauzi-is-a.dev  ·  v%1$s</string>
+    <string name="footer">Developed by fauzi-is-a.dev</string>
     <string name="show">Show</string>
     <string name="hide">Hide</string>
     <string name="totp_now">Current TOTP code</string>

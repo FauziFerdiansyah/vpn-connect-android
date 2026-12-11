@@ -310,6 +310,25 @@ private fun HeaderLogo(active: Boolean) {
     }
 }
 
+/** Right-pointing arrow drawn as an icon, used wherever text would otherwise carry an arrow character. */
+fun DrawScope.drawArrowRight(color: Color) {
+    val w = size.width
+    val h = size.height
+    val stroke = Stroke(w * 0.12f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+    drawLine(color, Offset(w * 0.1f, h * 0.5f), Offset(w * 0.88f, h * 0.5f), w * 0.12f, StrokeCap.Round)
+    drawPath(Path().apply { moveTo(w * 0.56f, h * 0.2f); lineTo(w * 0.88f, h * 0.5f); lineTo(w * 0.56f, h * 0.8f) }, color, style = stroke)
+}
+
+@Composable
+fun ArrowIcon(color: Color, modifier: Modifier = Modifier.size(14.dp)) {
+    Canvas(modifier) { drawArrowRight(color) }
+}
+
+@Composable
+fun DotIcon(color: Color, size: androidx.compose.ui.unit.Dp = 4.dp) {
+    Box(Modifier.size(size).background(color, CircleShape))
+}
+
 /** The animated turbo snail; it only plays while on screen. */
 @Composable
 fun TurboSnail(modifier: Modifier) {

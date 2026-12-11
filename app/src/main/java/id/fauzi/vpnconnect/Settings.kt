@@ -162,10 +162,13 @@ fun SettingsScreen(
             Spacer(Modifier.height(22.dp))
             val context = LocalContext.current
             val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
-            Text(
-                stringResource(R.string.footer, version.orEmpty()),
-                color = p.textDim, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.footer), color = p.textDim, fontSize = 12.sp)
+                Spacer(Modifier.width(8.dp))
+                DotIcon(p.textDim, 3.dp)
+                Spacer(Modifier.width(8.dp))
+                Text("v${version.orEmpty()}", color = p.textDim, fontSize = 12.sp, style = Tabular)
+            }
             Spacer(Modifier.height(20.dp))
         }
     }
