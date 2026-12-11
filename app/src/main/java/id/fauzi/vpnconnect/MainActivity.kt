@@ -146,8 +146,8 @@ class MainActivity : ComponentActivity() {
                     )
                     Screen.Log -> LogScreen(
                         lines = log, p = p,
-                        onCopy = {
-                            getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Log VPN Connect", log.joinToString("\n")))
+                        onCopy = { shown ->
+                            getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Log VPN Connect", shown.joinToString("\n")))
                         },
                         onClear = AppLog::clear,
                         onBack = { screen = Screen.Main },

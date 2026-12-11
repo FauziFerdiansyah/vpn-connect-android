@@ -127,4 +127,8 @@
     <string name="update_checking">Mengecek…</string>
     <string name="update_latest">Sudah versi terbaru.</string>
     <string name="installed_version">Terpasang: v%1$s</string>
+    <string name="log_search">Cari di log</string>
+    <string name="log_search_clear">Hapus pencarian</string>
+    <string name="log_matches">%1$d dari %2$d baris</string>
+    <string name="log_no_match">Tidak ada baris yang cocok.</string>
 </resources>
