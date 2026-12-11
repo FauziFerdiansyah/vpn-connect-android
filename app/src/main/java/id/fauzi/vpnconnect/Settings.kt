@@ -3,11 +3,12 @@ package id.fauzi.vpnconnect
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.PersistableBundle
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -84,7 +85,7 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(22.dp))
             Section(stringResource(R.string.section_language), p) {
-                LanguageList(language, p, onLanguage)
+                LanguagePicker(language, p, onLanguage)
             }
 
             Spacer(Modifier.height(14.dp))
@@ -279,37 +280,59 @@ private fun <T> Segmented(
     }
 }
 
-/** Settings-style list: one row per language, the chosen one marked with a check. */
+/** One row showing the current language; tapping it opens a small popup menu with the choices. */
 @Composable
-private fun LanguageList(selected: AppLanguage, p: Palette, onSelect: (AppLanguage) -> Unit) {
-    Column(Modifier.fillMaxWidth().glass(p, FieldShape).selectableGroup()) {
-        AppLanguage.entries.forEachIndexed { i, language ->
-            if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(p.text.copy(alpha = 0.08f)))
-            val isSelected = language == selected
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                    .selectable(isSelected, role = Role.RadioButton) { onSelect(language) }
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(language.label), color = p.text, fontSize = 16.sp,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.weight(1f),
-                )
-                Canvas(Modifier.size(22.dp)) {
-                    if (isSelected) {
-                        drawCircle(Brush.linearGradient(listOf(AccentOrange, AccentYellow), Offset.Zero, Offset(size.width, size.height)))
-                        val check = Path().apply {
-                            moveTo(size.width * 0.28f, size.height * 0.52f)
-                            lineTo(size.width * 0.44f, size.height * 0.67f)
-                            lineTo(size.width * 0.73f, size.height * 0.36f)
-                        }
-                        drawPath(check, OnAccent, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    } else {
-                        drawCircle(p.text.copy(alpha = 0.28f), style = Stroke(1.5.dp.toPx()))
-                    }
+private fun LanguagePicker(selected: AppLanguage, p: Palette, onSelect: (AppLanguage) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).glass(p, FieldShape)
+                .clickable(role = Role.DropdownList) { open = true }
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(selected.label), color = p.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Canvas(Modifier.size(14.dp)) {
+                val chevron = Path().apply {
+                    moveTo(size.width * 0.15f, size.height * 0.35f)
+                    lineTo(size.width * 0.5f, size.height * 0.7f)
+                    lineTo(size.width * 0.85f, size.height * 0.35f)
                 }
+                drawPath(chevron, p.textDim, style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+        }
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            shape = FieldShape,
+            containerColor = p.bgTop,
+            border = BorderStroke(1.dp, p.edgeHi),
+        ) {
+            AppLanguage.entries.forEach { language ->
+                val isSelected = language == selected
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(language.label), color = p.text, fontSize = 16.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    },
+                    trailingIcon = {
+                        if (isSelected) Canvas(Modifier.size(16.dp)) {
+                            val check = Path().apply {
+                                moveTo(size.width * 0.12f, size.height * 0.52f)
+                                lineTo(size.width * 0.38f, size.height * 0.76f)
+                                lineTo(size.width * 0.88f, size.height * 0.24f)
+                            }
+                            drawPath(check, AccentOrange, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        }
+                    },
+                    onClick = {
+                        open = false
+                        onSelect(language)
+                    },
+                    modifier = Modifier.widthIn(min = 220.dp),
+                )
             }
         }
     }
