@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
     private val importOvpn = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         val text = runCatching {
-            contentResolver.openInputStream(uri)!!.use { it.readNBytes(1 shl 20).decodeToString() }
+            contentResolver.openInputStream(uri)!!.use { it.readBytes() }.takeIf { it.size <= 1 shl 20 }!!.decodeToString()
         }.getOrNull()
         if (text == null || ("<ca>" !in text && "remote " !in text && "client" !in text)) {
             settingsMessage = "File itu bukan profil OpenVPN. Pilih file berakhiran .ovpn."

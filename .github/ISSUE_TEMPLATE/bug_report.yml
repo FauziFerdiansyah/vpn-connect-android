@@ -1,0 +1,53 @@
+name: Laporan bug
+description: Ada yang tidak berjalan seperti seharusnya.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih sudah melapor. **Jangan tempel password, TOTP seed, isi file .ovpn, atau alamat server pribadi** di sini; samarkan dulu.
+  - type: textarea
+    id: what
+    attributes:
+      label: Apa yang terjadi?
+      description: Ceritakan singkat, termasuk apa yang Anda harapkan terjadi.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah untuk mengulang
+      placeholder: |
+        1. Buka aplikasi
+        2. Ketuk tombol sambung
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versi aplikasi
+      description: Terlihat di bagian bawah halaman Pengaturan.
+      placeholder: v1.6
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: HP dan versi Android
+      placeholder: Samsung A55, Android 15
+    validations:
+      required: true
+  - type: dropdown
+    id: ovpn
+    attributes:
+      label: Memakai file .ovpn?
+      options:
+        - "Ya"
+        - "Tidak"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log aplikasi
+      description: Ketuk "Log aplikasi" lalu "Salin". Periksa dan samarkan alamat IP atau nama server sebelum menempel.
+      render: text

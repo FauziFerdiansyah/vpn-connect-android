@@ -1,5 +1,9 @@
 # VPN Connect untuk Android
 
+[![CI](https://github.com/FauziFerdiansyah/vpn-connect-android/actions/workflows/ci.yml/badge.svg)](https://github.com/FauziFerdiansyah/vpn-connect-android/actions/workflows/ci.yml)
+[![Rilis](https://img.shields.io/github/v/release/FauziFerdiansyah/vpn-connect-android)](https://github.com/FauziFerdiansyah/vpn-connect-android/releases/latest)
+[![Lisensi: GPL v3](https://img.shields.io/badge/lisensi-GPL--3.0-blue)](LICENSE)
+
 Aplikasi VPN satu ketuk untuk server OpenVPN yang meminta password **dan** kode TOTP setiap login. Kode 6 digitnya dihitung sendiri oleh aplikasi, jadi Anda tidak perlu membuka aplikasi authenticator, menyalin kode, lalu menempelkannya sebelum 30 detik habis.
 
 <p>
@@ -79,6 +83,18 @@ keyPassword=...
 ## Cara kerjanya
 
 `OvpnService` (sebuah `VpnService`) menjalankan binary OpenVPN 2.7 dan mengendalikannya lewat management interface di socket unix lokal. Aplikasi menjawab permintaan OpenVPN untuk membuka tunnel, memasang route dan DNS, melindungi socket agar tidak masuk ke tunnel sendiri, dan menyerahkan username serta password SCRV1 saat diminta. Logika TOTP, SCRV1, penyusun konfigurasi, dan parser management ada di `Ovpn.kt` dan diuji unit.
+
+## Berkontribusi
+
+Laporan bug, ide, dan pull request sangat diterima. Baca [CONTRIBUTING.md](CONTRIBUTING.md) untuk cara memulai, dan [Discussions](../../discussions) untuk bertanya. Setiap pull request otomatis diuji CI.
+
+## Dukung proyek ini
+
+Kalau aplikasi ini menghemat waktu Anda, dukungan lewat [Saweria](https://saweria.co/fauzi18) membantu pengembangannya tetap jalan.
+
+## Lisensi
+
+Kode aplikasi ini berlisensi [GNU GPL v3](LICENSE). Anda boleh memakai, mengubah, dan mendistribusikannya, termasuk untuk komersial, dengan syarat mencantumkan hak cipta asli dan merilis source code versi turunan di bawah lisensi yang sama.
 
 ## Lisensi pihak ketiga
 
