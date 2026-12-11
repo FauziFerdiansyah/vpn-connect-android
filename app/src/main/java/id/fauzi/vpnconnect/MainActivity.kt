@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import kotlin.concurrent.thread
 
 private enum class Screen { Main, Settings, Log }
 
@@ -48,6 +49,49 @@ class MainActivity : ComponentActivity() {
     private var autoUpdate by mutableStateOf(true)
     private var dismissedUpdate by mutableStateOf<String?>(null)
     private var pendingUpdate: Release? = null
+    private var themeMode by mutableIntStateOf(0)
+    private var backupPrompt by mutableStateOf<BackupPrompt?>(null)
+    private var exportPassphrase: String? = null
+    private var importFile: String? = null
+
+    private val exportTarget = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val passphrase = exportPassphrase
+        if (uri == null || passphrase == null) return@registerForActivityResult
+        backupPrompt = backupPrompt?.copy(busy = true, error = null)
+        val data = currentBackup()
+        thread(name = "backup-export") {
+            val ok = runCatching {
+                val text = Backup.encrypt(data, passphrase)
+                contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+            }.isSuccess
+            runOnUiThread {
+                if (ok) {
+                    exportPassphrase = null
+                    backupPrompt = null
+                    Toast.makeText(this, R.string.backup_saved, Toast.LENGTH_SHORT).show()
+                } else {
+                    backupPrompt = backupPrompt?.copy(busy = false, error = R.string.backup_err_write)
+                }
+            }
+        }
+    }
+
+    private val importSource = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val text = runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes() }.takeIf { it.size <= 4 shl 20 }!!.decodeToString() }.getOrNull()
+        // Tell a wrong file apart before asking for a passphrase.
+        val kind = text?.let { runCatching { Backup.check(it) }.exceptionOrNull() as? BackupException }?.kind
+        if (text == null || kind == BackupException.Kind.NotBackup || kind == BackupException.Kind.Damaged) {
+            Toast.makeText(this, if (kind == BackupException.Kind.Damaged) R.string.backup_err_damaged else R.string.backup_err_not, Toast.LENGTH_LONG).show()
+            return@registerForActivityResult
+        }
+        if (kind == BackupException.Kind.Unsupported) {
+            Toast.makeText(this, R.string.backup_err_unsupported, Toast.LENGTH_LONG).show()
+            return@registerForActivityResult
+        }
+        importFile = text
+        backupPrompt = BackupPrompt(BackupMode.Import)
+    }
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
@@ -76,6 +120,7 @@ class MainActivity : ComponentActivity() {
         saved = ProfileStore.load(this)
         language = AppLanguage.current(this)
         autoUpdate = Updater.autoEnabled(this)
+        themeMode = prefs.getInt("theme", 0)
         dismissedUpdate = Updater.dismissed(this)
         // Android 12 rebuilds the activity to switch language; come back to the screen the user was on.
         if (savedInstanceState?.getString(KEY_SCREEN) == Screen.Settings.name) openSettings()
@@ -87,7 +132,7 @@ class MainActivity : ComponentActivity() {
                 ?.let { best -> window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId } }
         }
         setContent {
-            var mode by remember { mutableIntStateOf(prefs.getInt("theme", 0)) }
+            val mode = themeMode
             val dark = when (ThemeMode.entries[mode]) {
                 ThemeMode.System -> isSystemInDarkTheme()
                 ThemeMode.Light -> false
@@ -124,6 +169,13 @@ class MainActivity : ComponentActivity() {
                     onOpenUrl = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) },
                 )
             }
+            backupPrompt?.let { prompt ->
+                BackupDialog(prompt, p, onSubmit = ::submitBackupPassphrase, onCancel = {
+                    backupPrompt = null
+                    exportPassphrase = null
+                    importFile = null
+                })
+            }
             Crossfade(screen, label = "screen") { current ->
                 when (current) {
                     Screen.Settings -> SettingsScreen(
@@ -138,6 +190,11 @@ class MainActivity : ComponentActivity() {
                             Updater.check(this)
                         },
                         onUpdate = ::startUpdate,
+                        onExportBackup = {
+                            exportPassphrase = null
+                            backupPrompt = BackupPrompt(BackupMode.Export)
+                        },
+                        onImportBackup = { importSource.launch(arrayOf("*/*")) },
                         onLanguage = ::changeLanguage,
                         onChange = { draft = it },
                         onImport = { importOvpn.launch(arrayOf("*/*")) },
@@ -155,8 +212,8 @@ class MainActivity : ComponentActivity() {
                     Screen.Main -> VpnScreen(
                         s = snapshot, p = p, mode = ThemeMode.entries[mode], setupProblem = saved.problem()?.let { stringResource(it) },
                         onCycleTheme = {
-                            mode = (mode + 1) % ThemeMode.entries.size
-                            prefs.edit().putInt("theme", mode).apply()
+                            themeMode = (mode + 1) % ThemeMode.entries.size
+                            prefs.edit().putInt("theme", themeMode).apply()
                         },
                         onOpenSettings = ::openSettings,
                         onOpenLog = { screen = Screen.Log },
@@ -185,6 +242,62 @@ class MainActivity : ComponentActivity() {
             return
         }
         Updater.download(this, release)
+    }
+
+    private fun currentBackup() = BackupData(
+        exportedAt = Backup.now(),
+        host = saved.host, port = saved.port, proto = saved.proto,
+        username = saved.username, password = saved.password, totpSeed = saved.totpSeed,
+        profileName = "client.ovpn".takeIf { saved.hasOvpn }, profileContent = saved.ovpn.takeIf { saved.hasOvpn },
+        theme = listOf("system", "light", "dark")[themeMode],
+        language = language.tag.ifEmpty { "system" },
+    )
+
+    private fun submitBackupPassphrase(passphrase: String) {
+        val prompt = backupPrompt ?: return
+        if (prompt.mode == BackupMode.Export) {
+            exportPassphrase = passphrase
+            exportTarget.launch("vpn-connect-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())}.${Backup.EXTENSION}")
+            return
+        }
+        val file = importFile ?: return
+        backupPrompt = prompt.copy(busy = true, error = null)
+        thread(name = "backup-import") {
+            val result = runCatching { Backup.decrypt(file, passphrase) }
+            runOnUiThread {
+                result.onSuccess(::restoreBackup).onFailure { e ->
+                    val message = when ((e as? BackupException)?.kind) {
+                        BackupException.Kind.WrongPassphrase -> R.string.backup_err_wrong
+                        BackupException.Kind.Unsupported -> R.string.backup_err_unsupported
+                        BackupException.Kind.NotBackup -> R.string.backup_err_not
+                        else -> R.string.backup_err_damaged
+                    }
+                    backupPrompt = backupPrompt?.copy(busy = false, error = message)
+                }
+            }
+        }
+    }
+
+    /** Replaces the whole setup with the backup, the same way the macOS and Windows apps do. */
+    private fun restoreBackup(b: BackupData) {
+        importFile = null
+        backupPrompt = null
+        ProfileStore.save(
+            this,
+            Profile(
+                username = b.username, password = b.password, totpSeed = b.totpSeed,
+                host = b.host, port = b.port, proto = if (b.proto == "udp") "udp" else "tcp-client",
+                ovpn = b.profileContent.orEmpty(),
+            ),
+        )
+        saved = ProfileStore.load(this)
+        draft = saved
+        settingsMessage = null
+        themeMode = when (b.theme) { "light" -> 1; "dark" -> 2; else -> 0 }
+        prefs.edit().putInt("theme", themeMode).apply()
+        val source = when (b.exportedFrom) { "macos" -> "macOS"; "windows" -> "Windows"; "android" -> "Android"; else -> b.exportedFrom.ifEmpty { "VPN Connect" } }
+        Toast.makeText(this, getString(R.string.backup_restored, source), Toast.LENGTH_LONG).show()
+        changeLanguage(AppLanguage.entries.firstOrNull { it.tag == b.language } ?: AppLanguage.System)
     }
 
     private fun openSettings() {

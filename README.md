@@ -44,6 +44,7 @@ VPN Connect menyimpan TOTP seed di HP dan mengurus semua itu sendiri. Anda cukup
 - **Grafik lalu lintas langsung.** Unduh dan unggah 60 detik terakhir, bergerak mulus di 90/120 Hz.
 - **Log aplikasi.** Catatan OpenVPN dan kejadian aplikasi bisa dilihat dan disalin dari dalam aplikasi, berguna saat bertanya ke admin VPN.
 - **Bahasa Indonesia dan Inggris.** Bawaannya mengikuti bahasa HP, dan bisa diganti lewat menu Bahasa di Pengaturan atau di menu sistem "Bahasa aplikasi" (Android 13+).
+- **Cadangan terenkripsi `.vpnc`.** Ekspor seluruh pengaturan (akun, server, file .ovpn, tema, bahasa) ke satu file bersandi, lalu impor di HP baru. File yang sama bisa dibuka VPN Connect untuk Mac dan Windows, begitu pula sebaliknya.
 - **Pembaruan dari dalam aplikasi.** Popup memberi tahu saat ada versi baru; satu ketukan untuk mengunduh dan memasang.
 - **Tema terang, gelap, dan otomatis.**
 

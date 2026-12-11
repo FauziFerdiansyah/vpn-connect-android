@@ -27,8 +27,8 @@ android {
         applicationId = "id.fauzi.vpnconnect"
         minSdk = 31
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.10"
+        versionCode = 12
+        versionName = "1.11"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -68,4 +68,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.10.1")
     testImplementation("junit:junit:4.13.2")
+    // Android ships org.json in the OS; plain JVM unit tests need the real library.
+    testImplementation("org.json:json:20240303")
 }

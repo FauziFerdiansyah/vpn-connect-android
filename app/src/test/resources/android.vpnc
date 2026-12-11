@@ -1,0 +1,15 @@
+{
+  "cipher": {
+    "name": "AES-256-CBC+HMAC-SHA256",
+    "iv": "Rw+9OQywMfnYqchNBxEXeA==",
+    "mac": "mg9Z2+UD/ruo6MyGuZM4OYrBAcm5Wu54H/9H5IaBK6A="
+  },
+  "data": "52wCDvRmWbhMTDhbPNiKoRA0wwk44+muHYqnkpEGnNupnc8idjLo74MZXxI1UviXDs4FtoAoiAQPZctTL7E2nU98L5/0m2L8jgENlACrIX1YUFG//7cWwLVh9XAOUYa1EvXFKxrQvBF6yNjgX+PgDvXpXBTaUpijFuYhl5oF6JftMQKTGSzI03FUQLrnCABiEU73ObxB9SJ94HKfZgFh2ebmYJsKnRKgH0ihoP/UNyZO7phg3prutuD+S6hf8dORwDORnqqEX38vcuWvZBrvlTzGwGPDDAbL0zQiP37IJ2VOlN+OKmGkWZYE0uzUFO26QH+kfMnRbXUQzy/o+Q7yP1F6bR+yiUUrDYtQMioQ/hOo1o17zzfa/tQbbVYkhVyEzpQm8KhnEWnH5duKSm//YbAMWqDQNie42jbUs5iq0E2Vi6BBkN2DwtdHkcV+HRgKajYpDToCz+vpnrRTTsK/0KJlR6/znwn5aILgbcoabB8=",
+  "format": "vpnc",
+  "kdf": {
+    "salt": "I1pua0S6zJj174QiYXajGA==",
+    "name": "PBKDF2-HMAC-SHA256",
+    "iterations": 150000
+  },
+  "version": 1
+}

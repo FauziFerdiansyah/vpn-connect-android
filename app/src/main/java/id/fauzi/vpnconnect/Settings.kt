@@ -74,6 +74,7 @@ fun SettingsScreen(
     draft: Profile, p: Palette, message: String?, language: AppLanguage,
     autoUpdate: Boolean, update: UpdateUi, installedVersion: String,
     onAutoUpdate: (Boolean) -> Unit, onCheckUpdate: () -> Unit, onUpdate: (Release) -> Unit,
+    onExportBackup: () -> Unit, onImportBackup: () -> Unit,
     onLanguage: (AppLanguage) -> Unit, onChange: (Profile) -> Unit, onImport: () -> Unit, onSave: () -> Unit, onBack: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -128,6 +129,16 @@ fun SettingsScreen(
                 }) { onChange(draft.copy(proto = it)) }
                 Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.remote_hint), color = p.textDim, fontSize = 13.sp)
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Section(stringResource(R.string.section_backup), p) {
+                Text(stringResource(R.string.backup_hint), color = p.textDim, fontSize = 14.sp)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ActionPill(stringResource(R.string.backup_export), p, Modifier.weight(1f), onClick = onExportBackup)
+                    ActionPill(stringResource(R.string.backup_import), p, Modifier.weight(1f), onClick = onImportBackup)
+                }
             }
 
             Spacer(Modifier.height(14.dp))
