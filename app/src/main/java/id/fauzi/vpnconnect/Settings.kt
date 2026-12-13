@@ -40,6 +40,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
@@ -78,9 +79,9 @@ private val OnAccent = Color(0xFF2A1602)
 @Composable
 fun SettingsScreen(
     draft: Profile, p: Palette, message: String?, language: AppLanguage, vpnActive: Boolean,
-    autoUpdate: Boolean, update: UpdateUi, installedVersion: String,
+    autoUpdate: Boolean, update: UpdateUi, installedVersion: String, excludedCount: Int,
     onAutoUpdate: (Boolean) -> Unit, onCheckUpdate: () -> Unit, onUpdate: (Release) -> Unit,
-    onExportBackup: () -> Unit, onImportBackup: () -> Unit,
+    onExportBackup: () -> Unit, onImportBackup: () -> Unit, onOpenApps: () -> Unit,
     onLanguage: (AppLanguage) -> Unit, onChange: (Profile) -> Unit, onImport: () -> Unit, onSave: () -> Unit, onBack: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -138,6 +139,19 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(14.dp))
+            Section(stringResource(R.string.section_apps), p) {
+                Text(stringResource(R.string.apps_section_hint), color = p.textDim, fontSize = 13.sp, lineHeight = 18.sp)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.apps_selected_count, excludedCount),
+                        color = if (excludedCount > 0) p.text else p.textDim, fontSize = 14.sp, modifier = Modifier.weight(1f),
+                    )
+                    ActionPill(stringResource(R.string.apps_choose), p, onClick = onOpenApps)
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
             Section(stringResource(R.string.section_backup), p) {
                 Text(stringResource(R.string.backup_hint), color = p.textDim, fontSize = 14.sp)
                 Spacer(Modifier.height(12.dp))
@@ -160,6 +174,16 @@ fun SettingsScreen(
             Section(stringResource(R.string.section_updates), p) {
                 UpdatesSection(autoUpdate, update, installedVersion, p, onAutoUpdate, onCheckUpdate, onUpdate)
             }
+
+            var showChangelog by rememberSaveable { mutableStateOf(false) }
+            Spacer(Modifier.height(14.dp))
+            Section(stringResource(R.string.section_changelog), p) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.updated_version, installedVersion), color = p.text, fontSize = 14.sp, style = Tabular, modifier = Modifier.weight(1f))
+                    ActionPill(stringResource(R.string.changelog_open), p) { showChangelog = true }
+                }
+            }
+            if (showChangelog) ChangelogDialog(installedVersion, p) { showChangelog = false }
 
             Spacer(Modifier.height(18.dp))
             if (message != null) {

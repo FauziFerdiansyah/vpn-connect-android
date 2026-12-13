@@ -414,6 +414,7 @@ class OvpnService : VpnService() {
             .addAddress(ip, if (subnet) Ovpn.maskToPrefix(mask) else 32)
             .addDisallowedApplication(packageName)
             .setMetered(false)
+            .apply { ExcludedApps.get(this@OvpnService).forEach { runCatching { addDisallowedApplication(it) } } }
             .setConfigureIntent(activityIntent())
         // Routes via the physical gateway are the server bypass; protect() already covers that on Android.
         routes.filter { !subnet || Ovpn.sameSubnet(it.gateway, ip, mask) }

@@ -77,7 +77,7 @@ fun LogScreen(lines: List<String>, p: Palette, onCopy: (List<String>) -> Unit, o
             }
             Spacer(Modifier.height(18.dp))
             if (lines.isNotEmpty()) {
-                SearchField(query, p) { query = it }
+                SearchField(query, p, stringResource(R.string.log_search)) { query = it }
                 Spacer(Modifier.height(8.dp))
                 if (query.isNotBlank()) {
                     Text(
@@ -142,8 +142,7 @@ private fun highlight(line: String, query: String): AnnotatedString = buildAnnot
 }
 
 @Composable
-private fun SearchField(query: String, p: Palette, onChange: (String) -> Unit) {
-    val hint = stringResource(R.string.log_search)
+internal fun SearchField(query: String, p: Palette, hint: String, onChange: (String) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).glass(p, CircleShape).padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

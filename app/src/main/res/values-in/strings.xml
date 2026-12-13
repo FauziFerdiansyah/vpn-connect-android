@@ -173,4 +173,17 @@
     <string name="net_repair_disconnect">Putus VPN dulu untuk memakai ini.</string>
     <string name="net_repair_ok">Internet kembali normal.</string>
     <string name="net_repair_fail">Internet belum terjangkau. Coba nyalakan lalu matikan mode pesawat, atau pindah jaringan.</string>
+    <string name="section_apps">Pengecualian aplikasi</string>
+    <string name="apps_section_hint">Aplikasi yang dicentang melewati VPN dan memakai koneksi biasa, seperti split tunneling di aplikasi VPN lain.</string>
+    <string name="apps_choose">Pilih aplikasi</string>
+    <string name="apps_selected_count">%1$d aplikasi dikecualikan</string>
+    <string name="apps_title">Pengecualian aplikasi</string>
+    <string name="apps_count">%1$d dipilih</string>
+    <string name="apps_hint">Aplikasi yang dicentang melewati VPN dan memakai koneksi biasa.</string>
+    <string name="apps_search">Cari aplikasi</string>
+    <string name="apps_none_shown">Tidak ada aplikasi yang cocok.</string>
+    <string name="apps_apply_hint">Berlaku saat VPN tersambung atau tersambung ulang berikutnya.</string>
+    <string name="section_changelog">Catatan perubahan</string>
+    <string name="changelog_open">Lihat yang berubah</string>
+    <string name="changelog_title">Yang baru</string>
 </resources>

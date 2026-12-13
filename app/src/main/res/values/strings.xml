@@ -176,4 +176,17 @@
     <string name="net_repair_disconnect">Disconnect the VPN first to use this.</string>
     <string name="net_repair_ok">The internet works again.</string>
     <string name="net_repair_fail">The internet is still unreachable. Try turning airplane mode on and off, or switch networks.</string>
+    <string name="section_apps">App exclusions</string>
+    <string name="apps_section_hint">Checked apps bypass the VPN and use the normal connection, like split tunneling in other VPN apps.</string>
+    <string name="apps_choose">Choose apps</string>
+    <string name="apps_selected_count">%1$d apps excluded</string>
+    <string name="apps_title">App exclusions</string>
+    <string name="apps_count">%1$d selected</string>
+    <string name="apps_hint">Checked apps bypass the VPN and use your normal connection.</string>
+    <string name="apps_search">Search apps</string>
+    <string name="apps_none_shown">No apps match.</string>
+    <string name="apps_apply_hint">Applies the next time the VPN connects or reconnects.</string>
+    <string name="section_changelog">Changelog</string>
+    <string name="changelog_open">View what changed</string>
+    <string name="changelog_title">What\u2019s new</string>
 </resources>

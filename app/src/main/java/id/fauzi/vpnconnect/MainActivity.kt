@@ -31,7 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import kotlin.concurrent.thread
 
-private enum class Screen { Main, Settings, Log }
+private enum class Screen { Main, Settings, Log, Apps }
 
 private const val KEY_SCREEN = "screen"
 
@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
     private var backupPrompt by mutableStateOf<BackupPrompt?>(null)
     private var exportPassphrase: String? = null
     private var importFile: String? = null
+    private var excluded by mutableStateOf(setOf<String>())
+    private var installedApps by mutableStateOf<List<ExcludedApps.App>?>(null)
 
     private val exportTarget = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val passphrase = exportPassphrase
@@ -121,6 +123,7 @@ class MainActivity : ComponentActivity() {
         saved = ProfileStore.load(this)
         language = AppLanguage.current(this)
         autoUpdate = Updater.autoEnabled(this)
+        excluded = ExcludedApps.get(this)
         themeMode = prefs.getInt("theme", 0)
         dismissedUpdate = Updater.dismissed(this)
         Updater.announceIfUpdated(this)
@@ -197,16 +200,32 @@ class MainActivity : ComponentActivity() {
                             Updater.check(this)
                         },
                         onUpdate = ::startUpdate,
+                        excludedCount = excluded.size,
                         onExportBackup = {
                             exportPassphrase = null
                             backupPrompt = BackupPrompt(BackupMode.Export)
                         },
                         onImportBackup = { importSource.launch(arrayOf("*/*")) },
+                        onOpenApps = {
+                            if (installedApps == null) thread(name = "app-list") {
+                                val list = ExcludedApps.installed(this@MainActivity)
+                                runOnUiThread { installedApps = list }
+                            }
+                            screen = Screen.Apps
+                        },
                         onLanguage = ::changeLanguage,
                         onChange = { draft = it },
                         onImport = { importOvpn.launch(arrayOf("*/*")) },
                         onSave = ::saveSettings,
                         onBack = { screen = Screen.Main },
+                    )
+                    Screen.Apps -> ExcludedAppsScreen(
+                        apps = installedApps, selected = excluded, p = p,
+                        onToggle = {
+                            ExcludedApps.toggle(this, it)
+                            excluded = ExcludedApps.get(this)
+                        },
+                        onBack = { screen = Screen.Settings },
                     )
                     Screen.Log -> LogScreen(
                         lines = log, p = p,
