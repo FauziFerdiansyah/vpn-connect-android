@@ -162,4 +162,15 @@
     <string name="updated_whats_new">Yang baru</string>
     <string name="updated_kept">Pengaturan dan akun Anda tetap seperti sebelumnya.</string>
     <string name="updated_ok">Oke</string>
+    <string name="popup_close">Tutup</string>
+    <string name="popup_continue">Lanjutkan</string>
+    <string name="backup_badge">Cadangan .vpnc</string>
+    <string name="section_network">Jaringan</string>
+    <string name="net_repair_title">Internet tidak jalan setelah VPN diputus?</string>
+    <string name="net_repair_hint">Android menghapus rute VPN sendiri, jadi tombol ini memeriksa yang bisa diperbaiki ponsel: menilai ulang jaringan yang dipakai dan memastikan internet menjawab. Pengaturan VPN kamu tidak diubah.</string>
+    <string name="net_repair_button">Pulihkan koneksi</string>
+    <string name="net_repair_working">Memeriksa koneksi</string>
+    <string name="net_repair_disconnect">Putus VPN dulu untuk memakai ini.</string>
+    <string name="net_repair_ok">Internet kembali normal.</string>
+    <string name="net_repair_fail">Internet belum terjangkau. Coba nyalakan lalu matikan mode pesawat, atau pindah jaringan.</string>
 </resources>

@@ -186,6 +186,7 @@ class MainActivity : ComponentActivity() {
                 when (current) {
                     Screen.Settings -> SettingsScreen(
                         draft = draft, p = p, message = settingsMessage, language = language,
+                        vpnActive = snapshot.phase != Phase.Disconnected,
                         autoUpdate = autoUpdate, update = update, installedVersion = Updater.installedVersion(this),
                         onAutoUpdate = {
                             Updater.setAuto(this, it)

@@ -27,8 +27,8 @@ android {
         applicationId = "id.fauzi.vpnconnect"
         minSdk = 31
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.12"
+        versionCode = 14
+        versionName = "1.13"
         ndk { abiFilters += "arm64-v8a" }
     }
 

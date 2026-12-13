@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -47,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -65,13 +69,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 
 private val FieldShape = RoundedCornerShape(16.dp)
 private val OnAccent = Color(0xFF2A1602)
 
 @Composable
 fun SettingsScreen(
-    draft: Profile, p: Palette, message: String?, language: AppLanguage,
+    draft: Profile, p: Palette, message: String?, language: AppLanguage, vpnActive: Boolean,
     autoUpdate: Boolean, update: UpdateUi, installedVersion: String,
     onAutoUpdate: (Boolean) -> Unit, onCheckUpdate: () -> Unit, onUpdate: (Release) -> Unit,
     onExportBackup: () -> Unit, onImportBackup: () -> Unit,
@@ -142,6 +148,15 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(14.dp))
+            Section(stringResource(R.string.section_network), p) {
+                Text(stringResource(R.string.net_repair_title), color = p.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.net_repair_hint), color = p.textDim, fontSize = 13.sp, lineHeight = 18.sp)
+                Spacer(Modifier.height(12.dp))
+                NetworkRepairRow(vpnActive, p)
+            }
+
+            Spacer(Modifier.height(14.dp))
             Section(stringResource(R.string.section_updates), p) {
                 UpdatesSection(autoUpdate, update, installedVersion, p, onAutoUpdate, onCheckUpdate, onUpdate)
             }
@@ -172,6 +187,81 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
         }
     }
+}
+
+private enum class RepairState { Idle, Working, Ok, Failed }
+
+/** "Restore internet": re-validates the current network, then confirms the internet answers. */
+@Composable
+private fun NetworkRepairRow(vpnActive: Boolean, p: Palette) {
+    var state by remember { mutableStateOf(RepairState.Idle) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        when (state) {
+            RepairState.Working -> {
+                CircularProgressIndicator(Modifier.size(14.dp), color = AccentOrange, strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.net_repair_working), color = p.textDim, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            }
+            RepairState.Ok, RepairState.Failed -> {
+                val ok = state == RepairState.Ok
+                Canvas(Modifier.size(14.dp)) { if (ok) drawCheckCircle(AccentOrange) else drawWarning(p.danger) }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(if (ok) R.string.net_repair_ok else R.string.net_repair_fail),
+                    color = if (ok) p.text else p.danger, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f),
+                )
+            }
+            RepairState.Idle -> {
+                if (vpnActive) {
+                    Canvas(Modifier.size(14.dp)) { drawInfo(p.textDim) }
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.net_repair_disconnect), color = p.textDim, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        val enabled = !vpnActive && state != RepairState.Working
+        ActionPill(
+            stringResource(R.string.net_repair_button), p,
+            Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.5f },
+            accent = true,
+        ) {
+            if (enabled) {
+                state = RepairState.Working
+                scope.launch { state = if (NetRepair.run(context)) RepairState.Ok else RepairState.Failed }
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawCheckCircle(c: Color) {
+    drawCircle(c)
+    drawPath(
+        Path().apply {
+            moveTo(size.width * 0.28f, size.height * 0.52f)
+            lineTo(size.width * 0.44f, size.height * 0.68f)
+            lineTo(size.width * 0.74f, size.height * 0.34f)
+        },
+        OnAccent, style = Stroke(size.width * 0.14f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
+}
+
+private fun DrawScope.drawInfo(c: Color) {
+    val w = size.width
+    drawCircle(c, style = Stroke(w * 0.1f))
+    drawLine(c, Offset(w * 0.5f, w * 0.44f), Offset(w * 0.5f, w * 0.72f), w * 0.1f, StrokeCap.Round)
+    drawCircle(c, w * 0.06f, Offset(w * 0.5f, w * 0.26f))
+}
+
+private fun DrawScope.drawWarning(c: Color) {
+    val w = size.width
+    drawPath(Path().apply { moveTo(w * 0.5f, 0f); lineTo(w, w * 0.92f); lineTo(0f, w * 0.92f); close() }, c)
+    drawLine(Color.White, Offset(w * 0.5f, w * 0.34f), Offset(w * 0.5f, w * 0.6f), w * 0.11f, StrokeCap.Round)
+    drawCircle(Color.White, w * 0.06f, Offset(w * 0.5f, w * 0.76f))
 }
 
 @Composable

@@ -165,4 +165,15 @@
     <string name="updated_whats_new">What\'s new</string>
     <string name="updated_kept">Your settings and account are unchanged.</string>
     <string name="updated_ok">OK</string>
+    <string name="popup_close">Close</string>
+    <string name="popup_continue">Continue</string>
+    <string name="backup_badge">.vpnc backup</string>
+    <string name="section_network">Network</string>
+    <string name="net_repair_title">No internet after disconnecting the VPN?</string>
+    <string name="net_repair_hint">Android removes the VPN routes itself, so this checks what the phone can fix: it re-validates the current network and makes sure the internet answers. Your VPN settings are not changed.</string>
+    <string name="net_repair_button">Restore internet</string>
+    <string name="net_repair_working">Checking the connection</string>
+    <string name="net_repair_disconnect">Disconnect the VPN first to use this.</string>
+    <string name="net_repair_ok">The internet works again.</string>
+    <string name="net_repair_fail">The internet is still unreachable. Try turning airplane mode on and off, or switch networks.</string>
 </resources>

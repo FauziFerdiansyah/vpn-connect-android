@@ -82,7 +82,6 @@ enum class BackupMode { Export, Import }
 
 data class BackupPrompt(val mode: BackupMode, val busy: Boolean = false, @StringRes val error: Int? = null, val done: String? = null)
 
-private val DialogShape = RoundedCornerShape(32.dp)
 private val FieldShape = RoundedCornerShape(14.dp)
 private val OnAccent = Color(0xFF2A1602)
 
@@ -98,30 +97,21 @@ fun BackupDialog(prompt: BackupPrompt, p: Palette, onSubmit: (String) -> Unit, o
         onDismissRequest = { if (!prompt.busy) onCancel() },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = !prompt.busy, dismissOnBackPress = !prompt.busy),
     ) {
-        Column(
-            Modifier.padding(horizontal = 20.dp).fillMaxWidth()
-                .clip(DialogShape)
-                .background(Brush.verticalGradient(listOf(p.bgTop, p.bgBottom)))
-                .background(Brush.radialGradient(listOf(p.blobs[0].copy(alpha = p.blobs[0].alpha * 0.55f), p.bgTop.copy(alpha = 0f)), radius = 700f))
-                .border(1.dp, Brush.verticalGradient(listOf(p.edgeHi, p.edgeLo)), DialogShape)
-                .padding(24.dp),
+        PopupCard(
+            p,
+            modifier = Modifier.padding(horizontal = 20.dp),
+            badge = stringResource(R.string.backup_badge),
+            badgeGlyph = { c -> if (export) drawLock(c) else drawTrayDown(c) },
+            title = stringResource(if (export) R.string.backup_export_title else R.string.backup_import_title),
+            subtitle = prompt.done ?: stringResource(if (export) R.string.backup_export_sub else R.string.backup_import_sub),
+            onClose = if (prompt.busy) null else ({ onCancel() }),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BadgeIcon(export, busy = prompt.busy, done = prompt.done != null)
-                Spacer(Modifier.width(14.dp))
-                Column {
-                    Text(
-                        stringResource(if (export) R.string.backup_export_title else R.string.backup_import_title),
-                        color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        prompt.done ?: stringResource(if (export) R.string.backup_export_sub else R.string.backup_import_sub),
-                        color = if (prompt.done != null) AccentOrange else p.textDim, fontSize = 14.sp,
-                        fontWeight = if (prompt.done != null) FontWeight.SemiBold else FontWeight.Normal,
-                    )
+            if (prompt.busy || prompt.done != null) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    BadgeIcon(export, busy = prompt.busy, done = prompt.done != null)
                 }
+                return@PopupCard
             }
-            Spacer(Modifier.height(18.dp))
             PassphraseField(
                 pass, stringResource(if (export) R.string.backup_create_pass else R.string.backup_file_pass), p,
                 enabled = !prompt.busy, onDone = submit,
@@ -158,35 +148,10 @@ fun BackupDialog(prompt: BackupPrompt, p: Palette, onSubmit: (String) -> Unit, o
                     Text(prompt.error?.let { stringResource(it) }.orEmpty(), color = p.danger, fontSize = 14.sp)
                 }
             }
-            Spacer(Modifier.height(20.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ActionPill(stringResource(R.string.cancel), p, Modifier.weight(1f)) { if (!prompt.busy) onCancel() }
-                Box(
-                    Modifier.weight(1f).height(46.dp).clip(CircleShape)
-                        .graphicsLayer { alpha = if (ready || prompt.busy) 1f else 0.5f }
-                        .background(Brush.horizontalGradient(listOf(AccentOrange, AccentYellow)))
-                        .clickable(enabled = ready, role = Role.Button, onClick = submit),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (prompt.busy) {
-                            CircularProgressIndicator(Modifier.size(14.dp), color = OnAccent, strokeWidth = 2.dp)
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Text(
-                            stringResource(
-                                when {
-                                    prompt.busy && export -> R.string.backup_working
-                                    prompt.busy -> R.string.backup_opening
-                                    export -> R.string.backup_do_export
-                                    else -> R.string.backup_do_import
-                                },
-                            ),
-                            color = OnAccent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        )
-                    }
-                }
-            }
+            PopupPrimary(
+                stringResource(if (export) R.string.backup_do_export else R.string.backup_do_import),
+                p, busy = prompt.busy, enabled = ready, onClick = submit,
+            )
         }
     }
 }

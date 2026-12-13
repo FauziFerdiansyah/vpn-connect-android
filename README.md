@@ -1,99 +1,90 @@
-# VPN Connect untuk Android
+# VPN Connect for Android
 
-<p align="center"><b>Bahasa Indonesia</b> · <a href="README.en.md">English</a></p>
+<p align="center"><a href="README.id.md">Bahasa Indonesia</a> · <b>English</b></p>
 
 [![CI](https://github.com/FauziFerdiansyah/vpn-connect-android/actions/workflows/ci.yml/badge.svg)](https://github.com/FauziFerdiansyah/vpn-connect-android/actions/workflows/ci.yml)
-[![Rilis](https://img.shields.io/github/v/release/FauziFerdiansyah/vpn-connect-android)](https://github.com/FauziFerdiansyah/vpn-connect-android/releases/latest)
-[![Lisensi: GPL v3](https://img.shields.io/badge/lisensi-GPL--3.0-blue)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/FauziFerdiansyah/vpn-connect-android)](https://github.com/FauziFerdiansyah/vpn-connect-android/releases/latest)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-Aplikasi VPN satu ketuk untuk server OpenVPN yang meminta password **dan** kode TOTP setiap login. Kode 6 digitnya dihitung sendiri oleh aplikasi, jadi Anda tidak perlu membuka aplikasi authenticator, menyalin kode, lalu menempelkannya sebelum 30 detik habis.
+A one-tap VPN app for OpenVPN servers that ask for a password **and** a TOTP code at every login. The app computes the 6-digit code itself, so you never open an authenticator app, copy the code, and paste it before the 30 seconds run out.
 
 <p>
-  <img src="docs/disconnected.png" width="260" alt="Layar utama saat terputus">
+  <img src="docs/disconnected.png" width="260" alt="Main screen while disconnected">
   &nbsp;
-  <img src="docs/connected.png" width="260" alt="Layar utama saat terhubung, dengan grafik lalu lintas">
+  <img src="docs/connected.png" width="260" alt="Main screen while connected, with the traffic chart">
 </p>
 
-[Unduh APK terbaru](../../releases/latest) · Android 12 ke atas · arm64
+[Download the latest APK](../../releases/latest) · Android 12 and later · arm64
 
-## Versi lain
+## Other versions
 
-| Platform | Repo | Unduh |
+| Platform | Repo | Download |
 | --- | --- | --- |
-| Android | [vpn-connect-android](https://github.com/FauziFerdiansyah/vpn-connect-android) (repo ini) | [APK](https://github.com/FauziFerdiansyah/vpn-connect-android/releases/latest) |
+| Android | [vpn-connect-android](https://github.com/FauziFerdiansyah/vpn-connect-android) (this repo) | [APK](https://github.com/FauziFerdiansyah/vpn-connect-android/releases/latest) |
 | macOS | [vpn-connect-mac](https://github.com/FauziFerdiansyah/vpn-connect-mac) | [DMG](https://github.com/FauziFerdiansyah/vpn-connect-mac/releases/latest) |
 | Windows | [vpn-connect-win](https://github.com/FauziFerdiansyah/vpn-connect-win) | [Installer .exe](https://github.com/FauziFerdiansyah/vpn-connect-win/releases/latest) |
 
-Ketiganya memakai cara login, perilaku sambung ulang, dan tampilan yang sama.
+All three share the same login method, reconnect behavior, and look.
 
-## Masalah yang diselesaikan
+## The problem it solves
 
-Server OpenVPN dengan TOTP biasanya membuat setiap sambungan jadi ritual kecil: buka aplikasi VPN, ketik password, pindah ke Google Authenticator, hafalkan 6 digit, kembali, ketik, dan berharap kodenya belum berganti. Kalau sinyal putus di jalan, ulangi lagi.
+An OpenVPN server with TOTP usually turns every connection into a small ritual: open the VPN app, type the password, switch to Google Authenticator, memorize 6 digits, switch back, type them, and hope the code has not changed. If the signal drops on the way, do it all again.
 
-VPN Connect menyimpan TOTP seed di HP dan mengurus semua itu sendiri. Anda cukup menekan satu tombol.
+VPN Connect keeps the TOTP seed on the phone and handles all of that. You press one button.
 
-## Kelebihan
+## Features
 
-- **Tanpa salin-tempel OTP.** Kode TOTP (RFC 6238) dibuat saat menyambung dan dikirim bersama password dalam format SCRV1 (static challenge OpenVPN).
-- **Paham aturan "kode sekali pakai".** Kalau server menolak kode yang baru saja dipakai, aplikasi menunggu jendela 30 detik berikutnya lalu mencoba lagi, bukan mengulang kode yang sama. Setelah 3 kali ditolak, aplikasi berhenti dan memberi tahu alasannya.
-- **Sambung ulang otomatis.** Pindah dari Wi-Fi ke data seluler (atau sebaliknya) langsung memicu sambung ulang lewat jaringan baru. Saat tidak ada jaringan sama sekali, aplikasi menunggu tanpa membuang baterai, lalu tersambung lagi begitu jaringan kembali.
-- **Tahu kapan menyerah.** Kalau sambungan pertama tidak berhasil dalam 2 menit, atau sambung ulang tidak berhasil dalam 5 menit, VPN dimatikan dan muncul notifikasi. HP tidak tertahan offline tanpa batas.
-- **Mengambil alih VPN lain.** VPN lain yang sedang aktif otomatis diputus saat Anda menyambung.
-- **Kode TOTP tetap bisa dilihat.** Butuh kodenya untuk keperluan lain, misalnya login web? Halaman Pengaturan menampilkan kode saat ini, sisa detiknya, dan tombol Salin.
-- **File .ovpn opsional.** Cukup isi alamat server, port, dan protokol. Impor file `.ovpn` hanya kalau server Anda memakai sertifikat.
-- **Grafik lalu lintas langsung.** Unduh dan unggah 60 detik terakhir, bergerak mulus di 90/120 Hz.
-- **Log aplikasi.** Catatan OpenVPN dan kejadian aplikasi bisa dilihat dan disalin dari dalam aplikasi, berguna saat bertanya ke admin VPN.
-- **Bahasa Indonesia dan Inggris.** Bawaannya mengikuti bahasa HP, dan bisa diganti lewat menu Bahasa di Pengaturan atau di menu sistem "Bahasa aplikasi" (Android 13+).
-- **Cadangan terenkripsi `.vpnc`.** Ekspor seluruh pengaturan (akun, server, file .ovpn, tema, bahasa) ke satu file bersandi, lalu impor di HP baru. File yang sama bisa dibuka VPN Connect untuk Mac dan Windows, begitu pula sebaliknya.
-- **Pembaruan dari dalam aplikasi.** Popup memberi tahu saat ada versi baru; satu ketukan untuk mengunduh dan memasang.
-- **Tema terang, gelap, dan otomatis.**
+- **No OTP copy and paste.** The TOTP code (RFC 6238) is generated when connecting and sent with the password in SCRV1 format (OpenVPN static challenge).
+- **Understands one-time codes.** If the server rejects a code that was just used, the app waits for the next 30-second window and tries again instead of repeating the same code. After 3 rejections it stops and tells you why.
+- **Automatic reconnect.** Moving from Wi-Fi to mobile data (or back) immediately reconnects over the new network. With no network at all, the app waits without draining the battery and reconnects as soon as the network returns.
+- **Knows when to give up.** If the first connection does not succeed within 2 minutes, or a reconnect within 5 minutes, the VPN is turned off and a notification appears. The phone is never stuck offline indefinitely.
+- **Takes over from other VPNs.** Any other active VPN is disconnected when you connect.
+- **The TOTP code stays visible.** Need the code for something else, like a web login? Settings shows the current code, the seconds left, and a Copy button.
+- **.ovpn file optional.** Server address, port, and protocol are enough. Import a `.ovpn` file only if your server uses certificates.
+- **Live traffic chart.** Download and upload for the last 60 seconds, moving smoothly at 90/120 Hz.
+- **App log.** OpenVPN output and app events can be viewed and copied inside the app, handy when asking the VPN admin for help.
+- **Indonesian and English.** Follows the phone language by default, and can be changed in the Language menu in Settings or in the system "App languages" menu (Android 13+).
+- **Light, dark, and automatic theme.**
 
-## Privasi
+## Privacy
 
-- Tidak ada akun, analitik, iklan, atau pelacak. Dependensinya hanya Jetpack Compose.
-- Username, password, TOTP seed, dan file `.ovpn` disimpan di folder privat aplikasi dan tidak ikut backup Android (`allowBackup="false"`).
-- Kredensial dikirim ke OpenVPN lewat socket management lokal, tidak pernah ditulis sebagai file auth.
-- APK di halaman Releases kosong: tidak berisi akun, server, atau sertifikat siapa pun.
-- Satu-satunya koneksi selain VPN adalah cek versi ke GitHub (`api.github.com`) untuk pembaruan otomatis: saat aplikasi dibuka, paling sering sejam sekali. Tidak ada data Anda yang dikirim, dan bisa dimatikan di Pengaturan → Pembaruan.
+- No accounts, analytics, ads, or trackers. The only dependency is Jetpack Compose.
+- Username, password, TOTP seed, and the `.ovpn` file are stored in the app's private folder and excluded from Android backup (`allowBackup="false"`).
+- Credentials reach OpenVPN over a local management socket and are never written to an auth file.
+- The APK on the Releases page is empty: it contains nobody's account, server, or certificates.
 
-Catatan jujur: data di folder privat itu belum dienkripsi dengan Android Keystore. HP yang di-root bisa membacanya.
+Honest note: the data in that private folder is not yet encrypted with the Android Keystore. A rooted phone can read it.
 
-## Cara pakai
+## How to use
 
-1. Unduh APK dari [Releases](../../releases/latest), buka di HP, lalu izinkan instal dari sumber tersebut.
-2. Buka **Pengaturan** (ikon di kanan atas) dan isi:
-   - Username dan password VPN
-   - TOTP seed (base32, huruf A-Z dan angka 2-7), yaitu kunci yang sama dengan yang dipindai Google Authenticator dari QR code
-   - Alamat server, port, dan protokol (TCP/UDP)
-   - File `.ovpn` dari admin VPN, kalau server memakai sertifikat
-3. Tekan **Simpan**, kembali, lalu ketuk tombol besar di tengah.
+1. Download the APK from [Releases](../../releases/latest), open it on the phone, and allow installs from that source.
+2. Open **Settings** (icon at the top right) and fill in:
+   - VPN username and password
+   - TOTP seed (base32, letters A-Z and digits 2-7), the same key Google Authenticator scans from the QR code
+   - Server address, port, and protocol (TCP/UDP)
+   - The `.ovpn` file from the VPN admin, if the server uses certificates
+3. Tap **Save**, go back, and tap the big button in the middle.
 
-Saat pertama menyambung, Android akan meminta izin VPN dan izin notifikasi.
+On the first connection, Android asks for VPN and notification permission.
 
-## Pembaruan
+## Requirements
 
-Mulai v1.9 aplikasi memberi tahu lewat popup saat ada versi baru di GitHub. Tekan **Perbarui**: APK diunduh, dicocokkan checksum SHA-256-nya, lalu Android meminta konfirmasi pasang. Pengaturan tidak hilang. Pertama kali, Android meminta izin "Instal aplikasi tidak dikenal" untuk VPN Connect.
+- Android 12 (API 31) or later
+- arm64 (64-bit) processor
+- An OpenVPN server that uses password + TOTP through static challenge (SCRV1)
 
-Pengecekan bisa dimatikan atau dijalankan manual di Pengaturan → Pembaruan. Lebih suka memantau rilis dengan aplikasi terpisah? [Obtainium](https://github.com/ImranR98/Obtainium) juga bisa dipakai dengan link repo ini.
+## Build from source
 
-## Kebutuhan
-
-- Android 12 (API 31) atau lebih baru
-- Prosesor arm64 (64-bit)
-- Server OpenVPN yang memakai password + TOTP lewat static challenge (SCRV1)
-
-## Build dari source
-
-Butuh JDK 17 dan Android SDK (compileSdk 37).
+Requires JDK 17 and the Android SDK (compileSdk 37).
 
 ```bash
-./gradlew :app:testDebugUnitTest      # unit test
-./gradlew :app:assembleDebug          # APK debug
-./gradlew :app:assembleRelease        # APK rilis, ditandatangani kunci debug
-./gradlew :app:assembleDist           # APK rilis dengan kunci Anda sendiri
+./gradlew :app:testDebugUnitTest      # unit tests
+./gradlew :app:assembleDebug          # debug APK
+./gradlew :app:assembleRelease        # release APK, signed with the debug key
+./gradlew :app:assembleDist           # release APK with your own key
 ```
 
-`assembleDist` membaca `keystore.properties` di root proyek (tidak ikut ke git):
+`assembleDist` reads `keystore.properties` in the project root (not in git):
 
 ```properties
 storeFile=keystore/release.keystore
@@ -102,28 +93,28 @@ keyAlias=...
 keyPassword=...
 ```
 
-## Cara kerjanya
+## How it works
 
-`OvpnService` (sebuah `VpnService`) menjalankan binary OpenVPN 2.7 dan mengendalikannya lewat management interface di socket unix lokal. Aplikasi menjawab permintaan OpenVPN untuk membuka tunnel, memasang route dan DNS, melindungi socket agar tidak masuk ke tunnel sendiri, dan menyerahkan username serta password SCRV1 saat diminta. Logika TOTP, SCRV1, penyusun konfigurasi, dan parser management ada di `Ovpn.kt` dan diuji unit.
+`OvpnService` (a `VpnService`) runs the OpenVPN 2.7 binary and drives it through the management interface on a local unix socket. The app answers OpenVPN's requests to open the tunnel, sets up routes and DNS, protects sockets so they stay out of the tunnel, and hands over the username and SCRV1 password when asked. TOTP, SCRV1, the config builder, and the management parser live in `Ovpn.kt` and are unit tested.
 
-## Berkontribusi
+## Contributing
 
-Laporan bug, ide, dan pull request sangat diterima. Baca [CONTRIBUTING.md](CONTRIBUTING.md) untuk cara memulai, dan [Discussions](../../discussions) untuk bertanya. Setiap pull request otomatis diuji CI.
+Bug reports, ideas, and pull requests are very welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and ask questions in [Discussions](../../discussions). Every pull request is tested by CI.
 
-## Dukung proyek ini
+## Support the project
 
-Kalau aplikasi ini menghemat waktu Anda, dukungan lewat [Saweria](https://saweria.co/fauzi18) membantu pengembangannya tetap jalan.
+If the app saves you time, support through [Saweria](https://saweria.co/fauzi18) helps keep development going.
 
-## Lisensi
+## License
 
-Kode aplikasi ini berlisensi [GNU GPL v3](LICENSE). Anda boleh memakai, mengubah, dan mendistribusikannya, termasuk untuk komersial, dengan syarat mencantumkan hak cipta asli dan merilis source code versi turunan di bawah lisensi yang sama.
+The app code is licensed under the [GNU GPL v3](LICENSE). You may use, change, and distribute it, commercially too, as long as you keep the original copyright and release the source of derived versions under the same license.
 
-## Lisensi pihak ketiga
+## Third-party licenses
 
-`app/src/main/jniLibs/arm64-v8a/libopenvpn.so` dan `libovpnexec.so` berasal dari APK [OpenVPN for Android (ics-openvpn)](https://github.com/schwabe/ics-openvpn) versi 0.7.69 yang didistribusikan F-Droid. Keduanya adalah build [OpenVPN](https://github.com/OpenVPN/openvpn) dan berlisensi GNU GPL v2. Source code lengkapnya tersedia di kedua repositori tersebut.
+`app/src/main/jniLibs/arm64-v8a/libopenvpn.so` and `libovpnexec.so` come from the [OpenVPN for Android (ics-openvpn)](https://github.com/schwabe/ics-openvpn) 0.7.69 APK distributed by F-Droid. Both are builds of [OpenVPN](https://github.com/OpenVPN/openvpn) licensed under the GNU GPL v2. Their full source code is available in those repositories.
 
-VPN Connect tidak berafiliasi dengan OpenVPN Inc. maupun proyek ics-openvpn.
+VPN Connect is not affiliated with OpenVPN Inc. or the ics-openvpn project.
 
 ---
 
-Dibuat oleh [fauzi-is-a.dev](https://fauzi-is-a.dev)
+Made by [fauzi-is-a.dev](https://fauzi-is-a.dev)
