@@ -12,6 +12,15 @@ data class ChangelogEntry(val version: String, val english: List<String>, val in
 object Changelog {
     val entries = listOf(
         ChangelogEntry(
+            "1.18",
+            english = listOf(
+                "Settings scrolling is smoother while the VPN is connected",
+            ),
+            indonesian = listOf(
+                "Gulir Pengaturan lebih halus saat VPN tersambung",
+            ),
+        ),
+        ChangelogEntry(
             "1.17",
             english = listOf(
                 "The Settings backdrop animates like the main screen while the VPN is connected",

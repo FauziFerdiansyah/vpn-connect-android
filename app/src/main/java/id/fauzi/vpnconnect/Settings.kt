@@ -89,7 +89,7 @@ fun SettingsScreen(
     Box(Modifier.fillMaxSize()) {
         Backdrop(p, 0.6f, moving = vpnActive)
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).systemBarsPadding().imePadding().padding(horizontal = 20.dp),
+            Modifier.fillMaxSize().graphicsLayer().verticalScroll(rememberScrollState()).systemBarsPadding().imePadding().padding(horizontal = 20.dp),
         ) {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(stringResource(R.string.back), p, onBack) { drawBackChevron(p.text) }
