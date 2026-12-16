@@ -2,6 +2,8 @@ package id.fauzi.vpnconnect
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.os.PersistableBundle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -185,6 +187,18 @@ fun SettingsScreen(
             }
             if (showChangelog) ChangelogDialog(installedVersion, p) { showChangelog = false }
 
+            Spacer(Modifier.height(14.dp))
+            val context = LocalContext.current
+            Section(stringResource(R.string.section_help), p) {
+                Text(stringResource(R.string.help_hint), color = p.textDim, fontSize = 13.sp, lineHeight = 18.sp)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ActionPill("FAQ", p, Modifier.weight(1f), icon = { drawInfo(it) }) { openHelp(context, "faq.html") }
+                    ActionPill(stringResource(R.string.help_privacy), p, Modifier.weight(1f), icon = { drawLock(it) }) { openHelp(context, "privacy.html") }
+                    ActionPill(stringResource(R.string.help_terms), p, Modifier.weight(1f), icon = { drawDoc(it) }) { openHelp(context, "terms.html") }
+                }
+            }
+
             Spacer(Modifier.height(18.dp))
             if (message != null) {
                 Text(message, color = p.danger, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
@@ -199,7 +213,6 @@ fun SettingsScreen(
                 Text(stringResource(R.string.save), color = OnAccent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(22.dp))
-            val context = LocalContext.current
             val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.footer), color = p.textDim, fontSize = 12.sp)
@@ -517,5 +530,19 @@ private fun UpdatesSection(
             update !is UpdateUi.Downloading && update !is UpdateUi.Installing && update != UpdateUi.Checking ->
                 ActionPill(stringResource(R.string.check_now), p, onClick = onCheck)
         }
+    }
+}
+
+private fun DrawScope.drawDoc(c: Color) {
+    val w = size.width
+    drawRoundRect(c, Offset(w * 0.22f, w * 0.1f), androidx.compose.ui.geometry.Size(w * 0.56f, w * 0.8f), androidx.compose.ui.geometry.CornerRadius(w * 0.1f), style = Stroke(w * 0.09f))
+    drawLine(c, Offset(w * 0.36f, w * 0.38f), Offset(w * 0.64f, w * 0.38f), w * 0.08f, StrokeCap.Round)
+    drawLine(c, Offset(w * 0.36f, w * 0.55f), Offset(w * 0.64f, w * 0.55f), w * 0.08f, StrokeCap.Round)
+    drawLine(c, Offset(w * 0.36f, w * 0.72f), Offset(w * 0.56f, w * 0.72f), w * 0.08f, StrokeCap.Round)
+}
+
+private fun openHelp(context: Context, page: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://fauzi.is-a.dev/vpn-connect/$page")))
     }
 }

@@ -189,4 +189,8 @@
     <string name="section_changelog">Changelog</string>
     <string name="changelog_open">View what changed</string>
     <string name="changelog_title">What\u2019s new</string>
+    <string name="section_help">Help</string>
+    <string name="help_hint">Opens in the browser. Includes the emulator and UDP/TCP answers.</string>
+    <string name="help_privacy">Privacy</string>
+    <string name="help_terms">Terms</string>
 </resources>

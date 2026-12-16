@@ -12,6 +12,15 @@ data class ChangelogEntry(val version: String, val english: List<String>, val in
 object Changelog {
     val entries = listOf(
         ChangelogEntry(
+            "1.15",
+            english = listOf(
+                "Settings > Help opens the FAQ, privacy policy, and terms in your browser",
+            ),
+            indonesian = listOf(
+                "Pengaturan > Bantuan membuka FAQ, kebijakan privasi, dan ketentuan di browser",
+            ),
+        ),
+        ChangelogEntry(
             "1.14",
             english = listOf(
                 "App exclusions: checked apps bypass the VPN and use the normal connection, like split tunneling",

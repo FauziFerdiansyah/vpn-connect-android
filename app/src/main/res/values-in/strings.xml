@@ -186,4 +186,8 @@
     <string name="section_changelog">Catatan perubahan</string>
     <string name="changelog_open">Lihat yang berubah</string>
     <string name="changelog_title">Yang baru</string>
+    <string name="section_help">Bantuan</string>
+    <string name="help_hint">Dibuka di browser. Termasuk jawaban soal emulator dan UDP/TCP.</string>
+    <string name="help_privacy">Privasi</string>
+    <string name="help_terms">Ketentuan</string>
 </resources>
