@@ -87,7 +87,7 @@ fun SettingsScreen(
     onLanguage: (AppLanguage) -> Unit, onChange: (Profile) -> Unit, onImport: () -> Unit, onSave: () -> Unit, onBack: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
-        Backdrop(p, 0.6f)
+        Backdrop(p, 0.6f, moving = vpnActive)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).systemBarsPadding().imePadding().padding(horizontal = 20.dp),
         ) {
