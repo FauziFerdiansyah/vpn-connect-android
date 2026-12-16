@@ -94,16 +94,22 @@ fun SettingsScreen(
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(stringResource(R.string.back), p, onBack) { drawBackChevron(p.text) }
                 Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.settings), color = p.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.snail),
+                    contentDescription = null,
+                    modifier = Modifier.size(36.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.settings), color = p.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             }
 
             Spacer(Modifier.height(22.dp))
-            Section(stringResource(R.string.section_language), p) {
+            Section(stringResource(R.string.section_language), p, icon = { drawGlobe(it) }) {
                 LanguagePicker(language, p, onLanguage)
             }
 
-            Spacer(Modifier.height(14.dp))
-            Section(stringResource(R.string.section_profile), p) {
+            Spacer(Modifier.height(16.dp))
+            Section(stringResource(R.string.section_profile), p, icon = { drawDoc(it) }) {
                 Text(
                     if (draft.ovpn.isBlank()) stringResource(R.string.profile_none)
                     else stringResource(R.string.profile_installed, fmtBytes(draft.ovpn.length.toDouble())),
@@ -118,8 +124,8 @@ fun SettingsScreen(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
-            Section(stringResource(R.string.section_account), p) {
+            Spacer(Modifier.height(16.dp))
+            Section(stringResource(R.string.section_account), p, icon = { drawPerson(it) }) {
                 Field(stringResource(R.string.field_username), draft.username, p) { onChange(draft.copy(username = it)) }
                 Field(stringResource(R.string.field_password), draft.password, p, secret = true) { onChange(draft.copy(password = it)) }
                 Field(stringResource(R.string.field_seed), draft.totpSeed, p, secret = true, capitalize = true) { onChange(draft.copy(totpSeed = it)) }
@@ -127,8 +133,8 @@ fun SettingsScreen(
                 Text(stringResource(R.string.totp_hint), color = p.textDim, fontSize = 13.sp)
             }
 
-            Spacer(Modifier.height(14.dp))
-            Section(stringResource(R.string.section_server), p) {
+            Spacer(Modifier.height(16.dp))
+            Section(stringResource(R.string.section_server), p, icon = { drawServer(it) }) {
                 Field(stringResource(R.string.field_host), draft.host, p, keyboard = KeyboardType.Uri) { onChange(draft.copy(host = it)) }
                 Field(stringResource(R.string.field_port), draft.port, p, keyboard = KeyboardType.Number) { onChange(draft.copy(port = it.filter(Char::isDigit))) }
                 Text(stringResource(R.string.protocol), color = p.textDim, fontSize = 13.sp)
@@ -140,8 +146,8 @@ fun SettingsScreen(
                 Text(stringResource(R.string.remote_hint), color = p.textDim, fontSize = 13.sp)
             }
 
-            Spacer(Modifier.height(14.dp))
-            Section(stringResource(R.string.section_apps), p) {
+            Spacer(Modifier.height(16.dp))
+            Section(stringResource(R.string.section_apps), p, icon = { drawApps(it) }) {
                 Text(stringResource(R.string.apps_section_hint), color = p.textDim, fontSize = 13.sp, lineHeight = 18.sp)
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -153,8 +159,8 @@ fun SettingsScreen(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
-            Section(stringResource(R.string.section_backup), p) {
+            Spacer(Modifier.height(16.dp))
+            Section(stringResource(R.string.section_backup), p, icon = { drawLock(it) }) {
                 Text(stringResource(R.string.backup_hint), color = p.textDim, fontSize = 14.sp)
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -163,8 +169,8 @@ fun SettingsScreen(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
-            Section(stringResource(R.string.section_network), p) {
+            Spacer(Modifier.height(16.dp))
+            Section(stringResource(R.string.section_network), p, icon = { drawWifi(it) }) {
                 Text(stringResource(R.string.net_repair_title), color = p.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.net_repair_hint), color = p.textDim, fontSize = 13.sp, lineHeight = 18.sp)
@@ -172,14 +178,14 @@ fun SettingsScreen(
                 NetworkRepairRow(vpnActive, p)
             }
 
-            Spacer(Modifier.height(14.dp))
-            Section(stringResource(R.string.section_updates), p) {
+            Spacer(Modifier.height(16.dp))
+            Section(stringResource(R.string.section_updates), p, icon = { drawTrayDown(it) }) {
                 UpdatesSection(autoUpdate, update, installedVersion, p, onAutoUpdate, onCheckUpdate, onUpdate)
             }
 
             var showChangelog by rememberSaveable { mutableStateOf(false) }
-            Spacer(Modifier.height(14.dp))
-            Section(stringResource(R.string.section_changelog), p) {
+            Spacer(Modifier.height(16.dp))
+            Section(stringResource(R.string.section_changelog), p, icon = { drawDoc(it) }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.updated_version, installedVersion), color = p.text, fontSize = 14.sp, style = Tabular, modifier = Modifier.weight(1f))
                     ActionPill(stringResource(R.string.changelog_open), p) { showChangelog = true }
@@ -187,9 +193,9 @@ fun SettingsScreen(
             }
             if (showChangelog) ChangelogDialog(installedVersion, p) { showChangelog = false }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             val context = LocalContext.current
-            Section(stringResource(R.string.section_help), p) {
+            Section(stringResource(R.string.section_help), p, icon = { drawInfo(it) }) {
                 Text(stringResource(R.string.help_hint), color = p.textDim, fontSize = 13.sp, lineHeight = 18.sp)
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -302,12 +308,72 @@ private fun DrawScope.drawWarning(c: Color) {
 }
 
 @Composable
-private fun Section(title: String, p: Palette, content: @Composable () -> Unit) {
+private fun Section(
+    title: String,
+    p: Palette,
+    icon: (DrawScope.(Color) -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     Column(Modifier.fillMaxWidth().glass(p, CardShape).padding(20.dp)) {
-        Text(title, color = p.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Box(
+                    Modifier
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(AccentOrange.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(Modifier.size(16.dp)) { icon(p.down) }
+                }
+                Spacer(Modifier.width(10.dp))
+            }
+            Text(title, color = p.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(14.dp))
         content()
     }
+}
+
+private fun DrawScope.drawGlobe(c: Color) {
+    val s = Stroke(size.width * 0.11f, cap = StrokeCap.Round)
+    drawCircle(c, radius = size.minDimension * 0.44f, style = s)
+    drawLine(c, Offset(size.width * 0.08f, size.height * 0.5f), Offset(size.width * 0.92f, size.height * 0.5f), strokeWidth = size.width * 0.1f)
+    drawOval(c, topLeft = Offset(size.width * 0.28f, size.height * 0.06f), size = androidx.compose.ui.geometry.Size(size.width * 0.44f, size.height * 0.88f), style = s)
+}
+
+private fun DrawScope.drawPerson(c: Color) {
+    val s = Stroke(size.width * 0.11f, cap = StrokeCap.Round)
+    drawCircle(c, radius = size.width * 0.20f, center = Offset(size.width * 0.5f, size.height * 0.30f), style = s)
+    drawArc(c, startAngle = 200f, sweepAngle = 140f, useCenter = false,
+        topLeft = Offset(size.width * 0.14f, size.height * 0.56f),
+        size = androidx.compose.ui.geometry.Size(size.width * 0.72f, size.height * 0.56f), style = s)
+}
+
+private fun DrawScope.drawServer(c: Color) {
+    val s = Stroke(size.width * 0.10f)
+    val r = androidx.compose.ui.geometry.CornerRadius(size.width * 0.12f)
+    drawRoundRect(c, topLeft = Offset(size.width * 0.08f, size.height * 0.14f), size = androidx.compose.ui.geometry.Size(size.width * 0.84f, size.height * 0.30f), cornerRadius = r, style = s)
+    drawRoundRect(c, topLeft = Offset(size.width * 0.08f, size.height * 0.56f), size = androidx.compose.ui.geometry.Size(size.width * 0.84f, size.height * 0.30f), cornerRadius = r, style = s)
+    drawCircle(c, radius = size.width * 0.055f, center = Offset(size.width * 0.24f, size.height * 0.29f))
+    drawCircle(c, radius = size.width * 0.055f, center = Offset(size.width * 0.24f, size.height * 0.71f))
+}
+
+private fun DrawScope.drawApps(c: Color) {
+    val s = Stroke(size.width * 0.10f)
+    val box = androidx.compose.ui.geometry.Size(size.width * 0.34f, size.height * 0.34f)
+    val r = androidx.compose.ui.geometry.CornerRadius(size.width * 0.10f)
+    drawRoundRect(c, Offset(size.width * 0.10f, size.height * 0.10f), box, r, style = s)
+    drawRoundRect(c, Offset(size.width * 0.56f, size.height * 0.10f), box, r, style = s)
+    drawRoundRect(c, Offset(size.width * 0.10f, size.height * 0.56f), box, r, style = s)
+    drawRoundRect(c, Offset(size.width * 0.56f, size.height * 0.56f), box, r, style = s)
+}
+
+private fun DrawScope.drawWifi(c: Color) {
+    val s = Stroke(size.width * 0.11f, cap = StrokeCap.Round)
+    drawArc(c, 220f, 100f, false, Offset(size.width * 0.04f, size.height * 0.18f), androidx.compose.ui.geometry.Size(size.width * 0.92f, size.height * 0.92f), style = s)
+    drawArc(c, 225f, 90f, false, Offset(size.width * 0.22f, size.height * 0.38f), androidx.compose.ui.geometry.Size(size.width * 0.56f, size.height * 0.56f), style = s)
+    drawCircle(c, radius = size.width * 0.08f, center = Offset(size.width * 0.50f, size.height * 0.78f))
 }
 
 @Composable

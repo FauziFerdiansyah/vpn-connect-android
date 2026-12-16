@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             val snapshot by VpnState.flow.collectAsState()
-            val p = if (dark) DarkPalette else LightPalette
+            val p = rememberAnimatedPalette(dark)
             BackHandler(enabled = screen != Screen.Main) { screen = Screen.Main }
             val log by AppLog.lines.collectAsState()
             val update by Updater.state.collectAsState()

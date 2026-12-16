@@ -12,6 +12,17 @@ data class ChangelogEntry(val version: String, val english: List<String>, val in
 object Changelog {
     val entries = listOf(
         ChangelogEntry(
+            "1.16",
+            english = listOf(
+                "Smooth animated color transitions when switching between Light, Dark, and Auto themes",
+                "Settings section cards are more clearly visible with larger titles and accent icons",
+            ),
+            indonesian = listOf(
+                "Transisi warna mulus saat mengganti tema Terang, Gelap, dan Auto",
+                "Kartu bagian Pengaturan lebih jelas terlihat dengan judul lebih besar dan ikon aksen",
+            ),
+        ),
+        ChangelogEntry(
             "1.15",
             english = listOf(
                 "Settings > Help opens the FAQ, privacy policy, and terms in your browser",

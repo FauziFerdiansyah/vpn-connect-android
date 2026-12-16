@@ -5,6 +5,7 @@ import android.graphics.drawable.AnimatedImageDrawable
 import android.os.SystemClock
 import android.widget.ImageView
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -113,8 +114,8 @@ val LightPalette = Palette(
     bgTop = Color(0xFFFFF7E8), bgBottom = Color(0xFFFFE6B8),
     blobs = listOf(Color(0xB3FF8A1F), Color(0xCCFFD23F), Color(0x80FFB36B)),
     text = Color(0xFF2A1602), textDim = Color(0xB82A1602),
-    glassTop = Color(0xA6FFFFFF), glassBottom = Color(0x59FFFFFF),
-    edgeHi = Color(0xF2FFFFFF), edgeLo = Color(0x40FFFFFF),
+    glassTop = Color(0xD9FFFFFF), glassBottom = Color(0xA6FFFFFF),
+    edgeHi = Color(0xFFFFFFFF), edgeLo = Color(0x66C97A2B),
     down = Color(0xFFE8590C), danger = Color(0xFFC92A2A),
 )
 
@@ -122,10 +123,31 @@ val DarkPalette = Palette(
     bgTop = Color(0xFF1A0F05), bgBottom = Color(0xFF0B0704),
     blobs = listOf(Color(0x73FF7A00), Color(0x40FFB300), Color(0x59C2410C)),
     text = Color(0xFFFFF4E3), textDim = Color(0xADFFF4E3),
-    glassTop = Color(0x24FFFFFF), glassBottom = Color(0x0DFFFFFF),
-    edgeHi = Color(0x52FFFFFF), edgeLo = Color(0x0FFFFFFF),
+    glassTop = Color(0x32FFFFFF), glassBottom = Color(0x16FFFFFF),
+    edgeHi = Color(0x66FFE8C8), edgeLo = Color(0x24FFE8C8),
     down = Color(0xFFFF9A3D), danger = Color(0xFFFF8787),
 )
+
+/** Smoothly animates between Light and Dark palettes when the user changes theme. */
+@Composable
+fun rememberAnimatedPalette(dark: Boolean): Palette {
+    val target = if (dark) DarkPalette else LightPalette
+    val spec = tween<Color>(260)
+    val bgTop by animateColorAsState(target.bgTop, spec, label = "bgTop")
+    val bgBottom by animateColorAsState(target.bgBottom, spec, label = "bgBottom")
+    val blob0 by animateColorAsState(target.blobs[0], spec, label = "blob0")
+    val blob1 by animateColorAsState(target.blobs[1], spec, label = "blob1")
+    val blob2 by animateColorAsState(target.blobs[2], spec, label = "blob2")
+    val text by animateColorAsState(target.text, spec, label = "text")
+    val textDim by animateColorAsState(target.textDim, spec, label = "textDim")
+    val glassTop by animateColorAsState(target.glassTop, spec, label = "glassTop")
+    val glassBottom by animateColorAsState(target.glassBottom, spec, label = "glassBottom")
+    val edgeHi by animateColorAsState(target.edgeHi, spec, label = "edgeHi")
+    val edgeLo by animateColorAsState(target.edgeLo, spec, label = "edgeLo")
+    val down by animateColorAsState(target.down, spec, label = "down")
+    val danger by animateColorAsState(target.danger, spec, label = "danger")
+    return Palette(bgTop, bgBottom, listOf(blob0, blob1, blob2), text, textDim, glassTop, glassBottom, edgeHi, edgeLo, down, danger)
+}
 
 val Tabular = TextStyle(fontFeatureSettings = "tnum")
 val CardShape = RoundedCornerShape(30.dp)
