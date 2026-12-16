@@ -13,7 +13,10 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.activity.SystemBarStyle
@@ -35,7 +38,7 @@ private enum class Screen { Main, Settings, Log, Apps }
 
 private const val KEY_SCREEN = "screen"
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val prefs by lazy { getSharedPreferences("ui", Context.MODE_PRIVATE) }
 
     private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -50,6 +53,7 @@ class MainActivity : ComponentActivity() {
     private var dismissedUpdate by mutableStateOf<String?>(null)
     private var pendingUpdate: Release? = null
     private var themeMode by mutableIntStateOf(0)
+    private var lockConnect by mutableStateOf(false)
     private var backupPrompt by mutableStateOf<BackupPrompt?>(null)
     private var exportPassphrase: String? = null
     private var importFile: String? = null
@@ -125,6 +129,7 @@ class MainActivity : ComponentActivity() {
         autoUpdate = Updater.autoEnabled(this)
         excluded = ExcludedApps.get(this)
         themeMode = prefs.getInt("theme", 0)
+        lockConnect = prefs.getBoolean("lock_connect", false)
         dismissedUpdate = Updater.dismissed(this)
         Updater.announceIfUpdated(this)
         // Android 12 rebuilds the activity to switch language; come back to the screen the user was on.
@@ -191,6 +196,11 @@ class MainActivity : ComponentActivity() {
                         draft = draft, p = p, message = settingsMessage, language = language,
                         vpnActive = snapshot.phase != Phase.Disconnected,
                         autoUpdate = autoUpdate, update = update, installedVersion = Updater.installedVersion(this),
+                        lockConnect = lockConnect,
+                        onLockConnect = {
+                            prefs.edit().putBoolean("lock_connect", it).apply()
+                            lockConnect = it
+                        },
                         onAutoUpdate = {
                             Updater.setAuto(this, it)
                             autoUpdate = it
@@ -380,17 +390,39 @@ class MainActivity : ComponentActivity() {
     private fun toggle() {
         when (VpnState.flow.value.phase) {
             Phase.Disconnecting -> Unit
-            Phase.Disconnected -> if (saved.problem() != null) openSettings() else {
-                val needsAsk = Build.VERSION.SDK_INT >= 33 &&
-                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
-                    !prefs.getBoolean("asked_notifications", false)
-                if (needsAsk) {
-                    prefs.edit().putBoolean("asked_notifications", true).apply()
-                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else prepareAndConnect()
-            }
+            Phase.Disconnected -> if (saved.problem() != null) openSettings() else requestConnect()
             else -> OvpnService.disconnect(this)
         }
+    }
+
+    /** A manual connect can ask for the device unlock first; automatic flows never prompt. */
+    private fun requestConnect() {
+        val allowed = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        if (!lockConnect || BiometricManager.from(this).canAuthenticate(allowed) != BiometricManager.BIOMETRIC_SUCCESS) {
+            continueConnect()
+            return
+        }
+        val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = continueConnect()
+            override fun onAuthenticationError(code: Int, message: CharSequence) {
+                if (code != BiometricPrompt.ERROR_USER_CANCELED && code != BiometricPrompt.ERROR_CANCELED && code != BiometricPrompt.ERROR_NEGATIVE_BUTTON)
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+            }
+        })
+        prompt.authenticate(BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.lock_prompt_title))
+            .setAllowedAuthenticators(allowed)
+            .build())
+    }
+
+    private fun continueConnect() {
+        val needsAsk = Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !prefs.getBoolean("asked_notifications", false)
+        if (needsAsk) {
+            prefs.edit().putBoolean("asked_notifications", true).apply()
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else prepareAndConnect()
     }
 
     /** prepare() is also what kicks out whichever other VPN app currently holds the tunnel. */

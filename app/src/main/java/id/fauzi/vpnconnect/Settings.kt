@@ -82,6 +82,7 @@ private val OnAccent = Color(0xFF2A1602)
 fun SettingsScreen(
     draft: Profile, p: Palette, message: String?, language: AppLanguage, vpnActive: Boolean,
     autoUpdate: Boolean, update: UpdateUi, installedVersion: String, excludedCount: Int,
+    lockConnect: Boolean, onLockConnect: (Boolean) -> Unit,
     onAutoUpdate: (Boolean) -> Unit, onCheckUpdate: () -> Unit, onUpdate: (Release) -> Unit,
     onExportBackup: () -> Unit, onImportBackup: () -> Unit, onOpenApps: () -> Unit,
     onLanguage: (AppLanguage) -> Unit, onChange: (Profile) -> Unit, onImport: () -> Unit, onSave: () -> Unit, onBack: () -> Unit,
@@ -131,6 +132,22 @@ fun SettingsScreen(
                 Field(stringResource(R.string.field_seed), draft.totpSeed, p, secret = true, capitalize = true) { onChange(draft.copy(totpSeed = it)) }
                 TotpNow(draft.totpSeed, p)
                 Text(stringResource(R.string.totp_hint), color = p.textDim, fontSize = 13.sp)
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.lock_to_connect), color = p.text, fontSize = 16.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Text(stringResource(R.string.lock_to_connect_hint), color = p.textDim, fontSize = 13.sp)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = lockConnect, onCheckedChange = onLockConnect,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White, checkedTrackColor = AccentOrange, checkedBorderColor = Color.Transparent,
+                            uncheckedThumbColor = p.textDim, uncheckedTrackColor = p.text.copy(alpha = 0.10f), uncheckedBorderColor = p.text.copy(alpha = 0.25f),
+                        ),
+                    )
+                }
             }
 
             Spacer(Modifier.height(16.dp))

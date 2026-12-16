@@ -121,6 +121,9 @@
     <string name="update_install_failed">Android gagal memasang pembaruan.</string>
     <string name="update_allow_install">Izinkan VPN Connect memasang pembaruan, lalu kembali ke aplikasi.</string>
     <string name="section_updates">Pembaruan</string>
+    <string name="lock_to_connect">Minta sidik jari atau PIN sebelum menyambung</string>
+    <string name="lock_to_connect_hint">Meminta metode buka kunci HP sebelum VPN tersambung.</string>
+    <string name="lock_prompt_title">Konfirmasi untuk menyambungkan VPN Connect</string>
     <string name="auto_update">Cek pembaruan otomatis</string>
     <string name="auto_update_hint">Sehari sekali aplikasi menanyakan rilis terbaru ke GitHub. Tidak ada data Anda atau VPN Anda yang dikirim.</string>
     <string name="check_now">Cek sekarang</string>

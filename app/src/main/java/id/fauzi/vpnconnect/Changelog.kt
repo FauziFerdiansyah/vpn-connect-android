@@ -12,6 +12,15 @@ data class ChangelogEntry(val version: String, val english: List<String>, val in
 object Changelog {
     val entries = listOf(
         ChangelogEntry(
+            "1.19",
+            english = listOf(
+                "Optional fingerprint or PIN check before the VPN connects",
+            ),
+            indonesian = listOf(
+                "Opsi verifikasi sidik jari atau PIN sebelum VPN tersambung",
+            ),
+        ),
+        ChangelogEntry(
             "1.18",
             english = listOf(
                 "Settings scrolling is smoother while the VPN is connected",
