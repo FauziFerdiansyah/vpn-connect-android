@@ -41,7 +41,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val OnAccent = Color(0xFF2A1602)
 
 /**
  * Per-app exclusions: checked apps bypass the VPN and use the normal connection. The set is saved per toggle and
@@ -75,7 +74,7 @@ fun ExcludedAppsScreen(
             Spacer(Modifier.height(10.dp))
             Box(Modifier.fillMaxWidth().weight(1f).glass(p, CardShape)) {
                 if (apps == null) {
-                    CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = AccentOrange, strokeWidth = 3.dp)
+                    CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = p.accent, strokeWidth = 3.dp)
                 } else if (shown.isEmpty()) {
                     Text(
                         stringResource(R.string.apps_none_shown),
@@ -95,14 +94,14 @@ fun ExcludedAppsScreen(
                                 Canvas(Modifier.size(24.dp)) {
                                     val w = size.width
                                     if (on) {
-                                        drawRoundRect(Brush.horizontalGradient(listOf(AccentOrange, AccentYellow)), size = size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.28f))
+                                        drawRoundRect(Brush.horizontalGradient(listOf(p.accent, p.accentEnd)), size = size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.28f))
                                         drawPath(
                                             Path().apply {
                                                 moveTo(w * 0.24f, w * 0.52f)
                                                 lineTo(w * 0.43f, w * 0.7f)
                                                 lineTo(w * 0.78f, w * 0.3f)
                                             },
-                                            OnAccent, style = Stroke(w * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                                            p.onAccent, style = Stroke(w * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round),
                                         )
                                     } else {
                                         drawRoundRect(p.textDim, size = size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.28f), style = Stroke(w * 0.08f))

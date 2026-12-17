@@ -196,4 +196,20 @@
     <string name="help_hint">Opens in the browser. Includes the emulator and UDP/TCP answers.</string>
     <string name="help_privacy">Privacy</string>
     <string name="help_terms">Terms</string>
+    <string name="section_profiles">VPN profiles</string>
+    <string name="profile_active">Active profile</string>
+    <string name="profile_pick_cd">Choose VPN profile</string>
+    <string name="profile_name">Name</string>
+    <string name="profile_name_hint">optional, e.g. Office</string>
+    <string name="profile_color">Color</string>
+    <string name="profile_add">Add</string>
+    <string name="profile_delete">Delete</string>
+    <string name="profile_hint">Leave the name empty to use username@server. Each profile keeps its own server, .ovpn profile, username, password, and TOTP seed.</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_purple">Purple</string>
+    <string name="accent_red">Red</string>
+    <string name="accent_yellow">Yellow</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_gray">Gray</string>
 </resources>

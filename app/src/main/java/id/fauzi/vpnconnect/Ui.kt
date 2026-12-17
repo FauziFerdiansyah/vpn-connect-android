@@ -41,6 +41,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.annotation.StringRes
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
@@ -48,9 +50,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -105,33 +109,32 @@ class Palette(
     val glassTop: Color, val glassBottom: Color,
     val edgeHi: Color, val edgeLo: Color,
     val down: Color, val danger: Color,
+    val accent: Color, val accentEnd: Color, val onAccent: Color,
 )
 
-val AccentOrange = Color(0xFFFF7A00)
-val AccentYellow = Color(0xFFFFC400)
+/** The whole palette for one profile accent; orange with these exact values is the original brand theme. */
+fun paletteFor(accent: AccentID, dark: Boolean): Palette {
+    val t = ThemeTokens.tokens(accent, dark)
+    return Palette(
+        bgTop = Color(t.background), bgBottom = Color(t.surface),
+        blobs = t.blobs.map(::Color),
+        text = Color(t.ink), textDim = Color(t.inkMuted),
+        glassTop = if (dark) Color(0x32FFFFFF) else Color(0xD9FFFFFF),
+        glassBottom = if (dark) Color(0x16FFFFFF) else Color(0xA6FFFFFF),
+        edgeHi = if (dark) Color(0x66FFFFFF) else Color(0xFFFFFFFF),
+        edgeLo = if (dark) Color(0x24808080) else Color(0x66808080),
+        down = Color(accent.downloadTrace(dark)), danger = Color(t.danger),
+        accent = Color(t.accent), accentEnd = Color(t.accentEnd), onAccent = Color(t.onAccent),
+    )
+}
 
-val LightPalette = Palette(
-    bgTop = Color(0xFFFFF7E8), bgBottom = Color(0xFFFFE6B8),
-    blobs = listOf(Color(0xB3FF8A1F), Color(0xCCFFD23F), Color(0x80FFB36B)),
-    text = Color(0xFF2A1602), textDim = Color(0xB82A1602),
-    glassTop = Color(0xD9FFFFFF), glassBottom = Color(0xA6FFFFFF),
-    edgeHi = Color(0xFFFFFFFF), edgeLo = Color(0x66C97A2B),
-    down = Color(0xFFE8590C), danger = Color(0xFFC92A2A),
-)
+val LightPalette = paletteFor(AccentID.Orange, dark = false)
+val DarkPalette = paletteFor(AccentID.Orange, dark = true)
 
-val DarkPalette = Palette(
-    bgTop = Color(0xFF1A0F05), bgBottom = Color(0xFF0B0704),
-    blobs = listOf(Color(0x73FF7A00), Color(0x40FFB300), Color(0x59C2410C)),
-    text = Color(0xFFFFF4E3), textDim = Color(0xADFFF4E3),
-    glassTop = Color(0x32FFFFFF), glassBottom = Color(0x16FFFFFF),
-    edgeHi = Color(0x66FFE8C8), edgeLo = Color(0x24FFE8C8),
-    down = Color(0xFFFF9A3D), danger = Color(0xFFFF8787),
-)
-
-/** Smoothly animates between Light and Dark palettes when the user changes theme. */
+/** Smoothly animates between palettes when the theme mode or the profile accent changes. */
 @Composable
-fun rememberAnimatedPalette(dark: Boolean): Palette {
-    val target = if (dark) DarkPalette else LightPalette
+fun rememberAnimatedPalette(dark: Boolean, accent: AccentID = AccentID.Orange): Palette {
+    val target = paletteFor(accent, dark)
     val spec = tween<Color>(260)
     val bgTop by animateColorAsState(target.bgTop, spec, label = "bgTop")
     val bgBottom by animateColorAsState(target.bgBottom, spec, label = "bgBottom")
@@ -146,7 +149,10 @@ fun rememberAnimatedPalette(dark: Boolean): Palette {
     val edgeLo by animateColorAsState(target.edgeLo, spec, label = "edgeLo")
     val down by animateColorAsState(target.down, spec, label = "down")
     val danger by animateColorAsState(target.danger, spec, label = "danger")
-    return Palette(bgTop, bgBottom, listOf(blob0, blob1, blob2), text, textDim, glassTop, glassBottom, edgeHi, edgeLo, down, danger)
+    val ac by animateColorAsState(target.accent, spec, label = "accent")
+    val acEnd by animateColorAsState(target.accentEnd, spec, label = "accentEnd")
+    val onAc by animateColorAsState(target.onAccent, spec, label = "onAccent")
+    return Palette(bgTop, bgBottom, listOf(blob0, blob1, blob2), text, textDim, glassTop, glassBottom, edgeHi, edgeLo, down, danger, ac, acEnd, onAc)
 }
 
 val Tabular = TextStyle(fontFeatureSettings = "tnum")
@@ -225,6 +231,7 @@ private val BlobHomes = listOf(Offset(0.85f, 0.10f), Offset(0.08f, 0.42f), Offse
 @Composable
 fun VpnScreen(
     s: VpnSnapshot, p: Palette, mode: ThemeMode, setupProblem: String?,
+    profiles: List<Profile> = emptyList(), activeId: String = "", onSelectProfile: (String) -> Unit = {},
     onCycleTheme: () -> Unit, onOpenSettings: () -> Unit, onOpenLog: () -> Unit, onToggle: () -> Unit,
 ) {
     val on = s.phase != Phase.Disconnected && s.phase != Phase.Disconnecting
@@ -245,6 +252,12 @@ fun VpnScreen(
                 ThemeButton(mode, p, onCycleTheme)
                 Spacer(Modifier.width(8.dp))
                 IconButton(stringResource(R.string.settings), p, onOpenSettings) { drawSliders(p.text) }
+            }
+
+            // Only multi-profile users see the switcher; a single VPN keeps the panel exactly as before.
+            if (profiles.size > 1) {
+                Spacer(Modifier.height(12.dp))
+                ProfileSwitcher(profiles, activeId, p, onSelectProfile)
             }
 
             Spacer(Modifier.height(36.dp))
@@ -306,16 +319,64 @@ fun VpnScreen(
     }
 }
 
-/** Rounded button: glass by default, orange-yellow gradient when it is the main action. */
+/** Which VPN to connect: name on top, user@host:port below, drop-down tinted with the profile's accent. */
+@Composable
+private fun ProfileSwitcher(profiles: List<Profile>, activeId: String, p: Palette, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val active = profiles.firstOrNull { it.id == activeId } ?: profiles[0]
+    Box {
+        Row(
+            Modifier.fillMaxWidth().glass(p, RoundedCornerShape(20.dp))
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.profile_pick_cd)) { open = true }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(active.displayName, color = p.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(active.subtitle, color = p.textDim, fontSize = 12.sp, style = Tabular, maxLines = 1)
+            }
+            Canvas(Modifier.size(16.dp)) {
+                val w = size.width
+                val stroke = Stroke(w * 0.14f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+                drawPath(Path().apply { moveTo(w * 0.2f, w * 0.34f); lineTo(w * 0.5f, w * 0.66f); lineTo(w * 0.8f, w * 0.34f) }, p.accent, style = stroke)
+            }
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            profiles.forEach { prof ->
+                DropdownMenuItem(
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(prof.displayName, fontWeight = if (prof.id == activeId) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+                                Text(prof.subtitle, fontSize = 12.sp, maxLines = 1)
+                            }
+                            if (prof.id == activeId) {
+                                Spacer(Modifier.width(10.dp))
+                                Canvas(Modifier.size(14.dp)) {
+                                    val w = size.width
+                                    val stroke = Stroke(w * 0.14f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+                                    drawPath(Path().apply { moveTo(w * 0.18f, w * 0.52f); lineTo(w * 0.42f, w * 0.74f); lineTo(w * 0.82f, w * 0.28f) }, p.accent, style = stroke)
+                                }
+                            }
+                        }
+                    },
+                    onClick = { open = false; onSelect(prof.id) },
+                )
+            }
+        }
+    }
+}
+
+/** Rounded button: glass by default, accent gradient when it is the main action. */
 @Composable
 fun ActionPill(
     label: String, p: Palette, modifier: Modifier = Modifier, accent: Boolean = false,
     icon: (DrawScope.(Color) -> Unit)? = null, onClick: () -> Unit,
 ) {
-    val ink = if (accent) Color(0xFF2A1602) else p.text
+    val ink = if (accent) p.onAccent else p.text
     Box(
         modifier.heightIn(min = 46.dp).clip(CircleShape)
-            .then(if (accent) Modifier.background(Brush.horizontalGradient(listOf(AccentOrange, AccentYellow))) else Modifier.glass(p, CircleShape))
+            .then(if (accent) Modifier.background(Brush.horizontalGradient(listOf(p.accent, p.accentEnd))) else Modifier.glass(p, CircleShape))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
@@ -448,7 +509,7 @@ private fun PowerToggle(on: Boolean, busy: Boolean, enabled: Boolean, p: Palette
         Box(Modifier.matchParentSize().glass(p, pill))
         Box(
             Modifier.matchParentSize().graphicsLayer { alpha = t.coerceIn(0f, 1f) }.clip(pill)
-                .background(Brush.horizontalGradient(listOf(AccentOrange, AccentYellow)))
+                .background(Brush.horizontalGradient(listOf(p.accent, p.accentEnd)))
                 .border(1.dp, Brush.verticalGradient(listOf(Color(0x99FFFFFF), Color(0x1AFFFFFF))), pill),
         )
         Box(
@@ -457,7 +518,7 @@ private fun PowerToggle(on: Boolean, busy: Boolean, enabled: Boolean, p: Palette
                 .size(92.dp).shadow(10.dp, CircleShape).background(Color.White, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            val glyph = lerp(Color(0xFF8A8076), Color(0xFFE8590C), t.coerceIn(0f, 1f))
+            val glyph = lerp(Color(0xFF8A8076), p.down, t.coerceIn(0f, 1f))
             Canvas(Modifier.size(38.dp)) {
                 val stroke = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
                 val inset = 4.dp.toPx()
@@ -468,7 +529,7 @@ private fun PowerToggle(on: Boolean, busy: Boolean, enabled: Boolean, p: Palette
                 val angle by rememberInfiniteTransition(label = "spin")
                     .animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "angle")
                 Canvas(Modifier.size(78.dp).rotate(angle)) {
-                    drawArc(AccentOrange, 0f, 100f, false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+                    drawArc(p.accent, 0f, 100f, false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
                 }
             }
         }

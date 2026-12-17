@@ -83,7 +83,6 @@ enum class BackupMode { Export, Import }
 data class BackupPrompt(val mode: BackupMode, val busy: Boolean = false, @StringRes val error: Int? = null, val done: String? = null)
 
 private val FieldShape = RoundedCornerShape(14.dp)
-private val OnAccent = Color(0xFF2A1602)
 
 /** Passphrase popup for .vpnc export/import; same layout and wording as the macOS and Windows apps. */
 @Composable
@@ -108,7 +107,7 @@ fun BackupDialog(prompt: BackupPrompt, p: Palette, onSubmit: (String) -> Unit, o
         ) {
             if (prompt.busy || prompt.done != null) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    BadgeIcon(export, busy = prompt.busy, done = prompt.done != null)
+                    BadgeIcon(export, busy = prompt.busy, done = prompt.done != null, p)
                 }
                 return@PopupCard
             }
@@ -119,7 +118,7 @@ fun BackupDialog(prompt: BackupPrompt, p: Palette, onSubmit: (String) -> Unit, o
             Spacer(Modifier.height(8.dp))
             if (export) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val tint by animateColorAsState(if (longEnough) AccentOrange else p.textDim, label = "tick")
+                    val tint by animateColorAsState(if (longEnough) p.accent else p.textDim, label = "tick")
                     Canvas(Modifier.size(14.dp)) {
                         if (longEnough) {
                             drawCircle(tint)
@@ -129,7 +128,7 @@ fun BackupDialog(prompt: BackupPrompt, p: Palette, onSubmit: (String) -> Unit, o
                                     lineTo(size.width * 0.44f, size.height * 0.67f)
                                     lineTo(size.width * 0.73f, size.height * 0.36f)
                                 },
-                                OnAccent, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                                p.onAccent, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                             )
                         } else {
                             drawCircle(tint, style = Stroke(1.3.dp.toPx()))
@@ -161,7 +160,7 @@ fun BackupDialog(prompt: BackupPrompt, p: Palette, onSubmit: (String) -> Unit, o
  * (the arrow drops into the tray on import, the lock snaps shut on export). Done: it turns into a check that pops in.
  */
 @Composable
-private fun BadgeIcon(export: Boolean, busy: Boolean, done: Boolean) {
+private fun BadgeIcon(export: Boolean, busy: Boolean, done: Boolean, p: Palette) {
     val loop = rememberInfiniteTransition(label = "backup")
     val spin by loop.animateFloat(0f, 360f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "spin")
     val breathe by loop.animateFloat(0.94f, 1.04f, infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
@@ -172,7 +171,7 @@ private fun BadgeIcon(export: Boolean, busy: Boolean, done: Boolean) {
         if (ring > 0f) {
             Canvas(Modifier.matchParentSize().graphicsLayer { rotationZ = spin; alpha = ring }) {
                 drawArc(
-                    Brush.sweepGradient(listOf(AccentOrange.copy(alpha = 0f), AccentOrange, AccentYellow)),
+                    Brush.sweepGradient(listOf(p.accent.copy(alpha = 0f), p.accent, p.accentEnd)),
                     0f, 300f, false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round),
                 )
             }
@@ -180,8 +179,8 @@ private fun BadgeIcon(export: Boolean, busy: Boolean, done: Boolean) {
         Box(
             Modifier.size(46.dp)
                 .graphicsLayer { val s = if (busy) breathe else 1f + 0.08f * pop * (1f - pop); scaleX = s; scaleY = s }
-                .shadow(10.dp, CircleShape, ambientColor = AccentOrange, spotColor = AccentOrange)
-                .background(Brush.linearGradient(listOf(AccentOrange, AccentYellow)), CircleShape),
+                .shadow(10.dp, CircleShape, ambientColor = p.accent, spotColor = p.accent)
+                .background(Brush.linearGradient(listOf(p.accent, p.accentEnd)), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.size(22.dp)) {
@@ -195,12 +194,12 @@ private fun BadgeIcon(export: Boolean, busy: Boolean, done: Boolean) {
                                     lineTo(size.width * 0.42f, size.height * 0.76f)
                                     lineTo(size.width * 0.84f, size.height * 0.28f)
                                 },
-                                OnAccent, style = Stroke(size.width * 0.13f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                                p.onAccent, style = Stroke(size.width * 0.13f, cap = StrokeCap.Round, join = StrokeJoin.Round),
                             )
                         }
                     }
-                    export -> drawLock(OnAccent, shackle = if (busy) travel else 1f)
-                    else -> drawTrayDown(OnAccent, drop = if (busy) travel else null)
+                    export -> drawLock(p.onAccent, shackle = if (busy) travel else 1f)
+                    else -> drawTrayDown(p.onAccent, drop = if (busy) travel else null)
                 }
             }
         }
@@ -217,14 +216,14 @@ private fun PassphraseField(
     val focused by interaction.collectIsFocusedAsState()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    val ring = if (focused) Brush.horizontalGradient(listOf(AccentOrange, AccentYellow)) else SolidColor(p.text.copy(alpha = 0.14f))
+    val ring = if (focused) Brush.horizontalGradient(listOf(p.accent, p.accentEnd)) else SolidColor(p.text.copy(alpha = 0.14f))
     Row(
         Modifier.fillMaxWidth().height(52.dp).clip(FieldShape).background(p.glassTop)
             .border(if (focused) 2.dp else 1.dp, ring, FieldShape)
             .padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Canvas(Modifier.size(16.dp)) { drawKey(if (focused) AccentOrange else p.textDim) }
+        Canvas(Modifier.size(16.dp)) { drawKey(if (focused) p.accent else p.textDim) }
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (value.isEmpty()) Text(placeholder, color = p.textDim, fontSize = 15.sp)
@@ -237,7 +236,7 @@ private fun PassphraseField(
                     fontFamily = if (visible) FontFamily.Monospace else FontFamily.Default,
                     letterSpacing = if (visible) 0.sp else 1.sp,
                 ),
-                cursorBrush = SolidColor(AccentOrange),
+                cursorBrush = SolidColor(p.accent),
                 visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = if (visible) KeyboardType.Text else KeyboardType.Password,

@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +77,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 
 private val FieldShape = RoundedCornerShape(16.dp)
-private val OnAccent = Color(0xFF2A1602)
 
 @Composable
 fun SettingsScreen(
@@ -85,6 +85,9 @@ fun SettingsScreen(
     lockConnect: Boolean, onLockConnect: (Boolean) -> Unit,
     onAutoUpdate: (Boolean) -> Unit, onCheckUpdate: () -> Unit, onUpdate: (Release) -> Unit,
     onExportBackup: () -> Unit, onImportBackup: () -> Unit, onOpenApps: () -> Unit,
+    profiles: List<Profile>, activeId: String,
+    onSelectProfile: (String) -> Unit, onAddProfile: () -> Unit, onDeleteProfile: () -> Unit,
+    onNameChange: (String) -> Unit, onAccentChange: (AccentID) -> Unit,
     onLanguage: (AppLanguage) -> Unit, onChange: (Profile) -> Unit, onImport: () -> Unit, onSave: () -> Unit, onBack: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -105,6 +108,62 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(22.dp))
+            Section(stringResource(R.string.section_profiles), p, icon = { drawProfiles(it) }) {
+                profiles.forEach { prof ->
+                    val selected = prof.id == activeId
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(if (selected) p.accent.copy(alpha = 0.12f) else Color.Transparent)
+                            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.profile_pick_cd)) { onSelectProfile(prof.id) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(prof.displayName, color = p.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(prof.subtitle, color = p.textDim, fontSize = 12.sp, style = Tabular, maxLines = 1)
+                        }
+                        if (selected) Canvas(Modifier.size(16.dp)) { drawCheckCircle(p.accent, p.onAccent) }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Field(stringResource(R.string.profile_name), draft.name, p) { onNameChange(it) }
+                Text(stringResource(R.string.profile_name_hint), color = p.textDim, fontSize = 13.sp)
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.profile_color), color = p.textDim, fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val accentNames = mapOf(
+                        AccentID.Orange to R.string.accent_orange, AccentID.Blue to R.string.accent_blue,
+                        AccentID.Purple to R.string.accent_purple, AccentID.Red to R.string.accent_red,
+                        AccentID.Yellow to R.string.accent_yellow, AccentID.Green to R.string.accent_green,
+                        AccentID.Gray to R.string.accent_gray,
+                    )
+                    AccentID.entries.forEach { accent ->
+                        val t = ThemeTokens.tokens(accent, dark = false)
+                        val chosen = draft.accentID == accent
+                        Box(
+                            Modifier.size(30.dp).clip(CircleShape)
+                                .background(Brush.linearGradient(listOf(Color(t.accent), Color(t.accentEnd))))
+                                .border(1.5.dp, if (chosen) p.accent else p.text.copy(alpha = 0.14f), CircleShape)
+                                .clickable(role = Role.Button, onClickLabel = stringResource(accentNames.getValue(accent))) { onAccentChange(accent) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.profile_hint), color = p.textDim, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ActionPill(stringResource(R.string.profile_add), p, Modifier.weight(1f), onClick = onAddProfile)
+                    ActionPill(
+                        stringResource(R.string.profile_delete), p,
+                        Modifier.weight(1f).graphicsLayer { alpha = if (profiles.size > 1) 1f else 0.4f },
+                    ) { if (profiles.size > 1) onDeleteProfile() }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
             Section(stringResource(R.string.section_language), p, icon = { drawGlobe(it) }) {
                 LanguagePicker(language, p, onLanguage)
             }
@@ -143,7 +202,7 @@ fun SettingsScreen(
                     Switch(
                         checked = lockConnect, onCheckedChange = onLockConnect,
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White, checkedTrackColor = AccentOrange, checkedBorderColor = Color.Transparent,
+                            checkedThumbColor = Color.White, checkedTrackColor = p.accent, checkedBorderColor = Color.Transparent,
                             uncheckedThumbColor = p.textDim, uncheckedTrackColor = p.text.copy(alpha = 0.10f), uncheckedBorderColor = p.text.copy(alpha = 0.25f),
                         ),
                     )
@@ -229,11 +288,11 @@ fun SettingsScreen(
             }
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(CircleShape)
-                    .background(Brush.horizontalGradient(listOf(AccentOrange, AccentYellow)))
+                    .background(Brush.horizontalGradient(listOf(p.accent, p.accentEnd)))
                     .clickable(role = Role.Button, onClick = onSave),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(R.string.save), color = OnAccent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.save), color = p.onAccent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(22.dp))
             val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
@@ -260,13 +319,13 @@ private fun NetworkRepairRow(vpnActive: Boolean, p: Palette) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         when (state) {
             RepairState.Working -> {
-                CircularProgressIndicator(Modifier.size(14.dp), color = AccentOrange, strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.size(14.dp), color = p.accent, strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.net_repair_working), color = p.textDim, fontSize = 13.sp, modifier = Modifier.weight(1f))
             }
             RepairState.Ok, RepairState.Failed -> {
                 val ok = state == RepairState.Ok
-                Canvas(Modifier.size(14.dp)) { if (ok) drawCheckCircle(AccentOrange) else drawWarning(p.danger) }
+                Canvas(Modifier.size(14.dp)) { if (ok) drawCheckCircle(p.accent, p.onAccent) else drawWarning(p.danger) }
                 Spacer(Modifier.width(8.dp))
                 Text(
                     stringResource(if (ok) R.string.net_repair_ok else R.string.net_repair_fail),
@@ -298,7 +357,7 @@ private fun NetworkRepairRow(vpnActive: Boolean, p: Palette) {
     }
 }
 
-private fun DrawScope.drawCheckCircle(c: Color) {
+private fun DrawScope.drawCheckCircle(c: Color, mark: Color) {
     drawCircle(c)
     drawPath(
         Path().apply {
@@ -306,7 +365,7 @@ private fun DrawScope.drawCheckCircle(c: Color) {
             lineTo(size.width * 0.44f, size.height * 0.68f)
             lineTo(size.width * 0.74f, size.height * 0.34f)
         },
-        OnAccent, style = Stroke(size.width * 0.14f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        mark, style = Stroke(size.width * 0.14f, cap = StrokeCap.Round, join = StrokeJoin.Round),
     )
 }
 
@@ -338,7 +397,7 @@ private fun Section(
                     Modifier
                         .size(30.dp)
                         .clip(RoundedCornerShape(9.dp))
-                        .background(AccentOrange.copy(alpha = 0.18f)),
+                        .background(p.accent.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Canvas(Modifier.size(16.dp)) { icon(p.down) }
@@ -357,6 +416,13 @@ private fun DrawScope.drawGlobe(c: Color) {
     drawCircle(c, radius = size.minDimension * 0.44f, style = s)
     drawLine(c, Offset(size.width * 0.08f, size.height * 0.5f), Offset(size.width * 0.92f, size.height * 0.5f), strokeWidth = size.width * 0.1f)
     drawOval(c, topLeft = Offset(size.width * 0.28f, size.height * 0.06f), size = androidx.compose.ui.geometry.Size(size.width * 0.44f, size.height * 0.88f), style = s)
+}
+
+private fun DrawScope.drawProfiles(c: Color) {
+    val s = Stroke(size.width * 0.10f, cap = StrokeCap.Round)
+    val r = androidx.compose.ui.geometry.CornerRadius(size.width * 0.14f)
+    drawRoundRect(c, topLeft = Offset(size.width * 0.34f, size.height * 0.06f), size = androidx.compose.ui.geometry.Size(size.width * 0.56f, size.height * 0.68f), cornerRadius = r, style = s)
+    drawRoundRect(c, topLeft = Offset(size.width * 0.10f, size.height * 0.26f), size = androidx.compose.ui.geometry.Size(size.width * 0.56f, size.height * 0.68f), cornerRadius = r, style = s)
 }
 
 private fun DrawScope.drawPerson(c: Color) {
@@ -414,7 +480,7 @@ private fun Field(
             singleLine = true,
             // The mask dots are drawn larger than text so a hidden value is easy to see and count.
             textStyle = if (masked) TextStyle(color = p.text, fontSize = 28.sp, letterSpacing = 1.sp) else TextStyle(color = p.text, fontSize = 16.sp),
-            cursorBrush = SolidColor(AccentOrange),
+            cursorBrush = SolidColor(p.accent),
             visualTransformation = if (masked) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (secret) KeyboardType.Password else keyboard,
@@ -502,12 +568,12 @@ private fun <T> Segmented(
             val description = describe(label, isSelected)
             Box(
                 Modifier.weight(1f).heightIn(min = 44.dp).clip(CircleShape)
-                    .background(if (isSelected) Brush.horizontalGradient(listOf(AccentOrange, AccentYellow)) else SolidColor(Color.Transparent))
+                    .background(if (isSelected) Brush.horizontalGradient(listOf(p.accent, p.accentEnd)) else SolidColor(Color.Transparent))
                     .clickable(role = Role.RadioButton) { onSelect(value) }
                     .semantics { contentDescription = description },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, color = if (isSelected) OnAccent else p.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(label, color = if (isSelected) p.onAccent else p.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
@@ -557,7 +623,7 @@ private fun LanguagePicker(selected: AppLanguage, p: Palette, onSelect: (AppLang
                                 lineTo(size.width * 0.38f, size.height * 0.76f)
                                 lineTo(size.width * 0.88f, size.height * 0.24f)
                             }
-                            drawPath(check, AccentOrange, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                            drawPath(check, p.accent, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                         }
                     },
                     onClick = {
@@ -586,7 +652,7 @@ private fun UpdatesSection(
         Switch(
             checked = auto, onCheckedChange = onAuto,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White, checkedTrackColor = AccentOrange, checkedBorderColor = Color.Transparent,
+                checkedThumbColor = Color.White, checkedTrackColor = p.accent, checkedBorderColor = Color.Transparent,
                 uncheckedThumbColor = p.textDim, uncheckedTrackColor = p.text.copy(alpha = 0.10f), uncheckedBorderColor = p.text.copy(alpha = 0.25f),
             ),
         )

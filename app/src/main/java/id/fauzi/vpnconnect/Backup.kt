@@ -25,6 +25,8 @@ data class BackupData(
     val totpSeed: String = "",
     val profileName: String? = null,
     val profileContent: String? = null,
+    val displayName: String = "",
+    val accent: String = "",
     val autoConnect: Boolean = false,
     val autoReconnect: Boolean = true,
     val theme: String = "system",
@@ -116,7 +118,8 @@ object Backup {
         .put("exportedFrom", d.exportedFrom)
         .put("exportedAt", d.exportedAt)
         .put("server", JSONObject().put("host", d.host).put("port", d.port).put("proto", d.proto))
-        .put("account", JSONObject().put("username", d.username).put("password", d.password).put("totpSeed", d.totpSeed))
+        .put("account", JSONObject().put("username", d.username).put("password", d.password).put("totpSeed", d.totpSeed)
+            .put("displayName", d.displayName).put("accent", d.accent))
         .put("profile", if (d.profileContent.isNullOrEmpty()) JSONObject.NULL else JSONObject().put("name", d.profileName ?: "client.ovpn").put("content", d.profileContent))
         .put(
             "preferences",
@@ -139,6 +142,8 @@ object Backup {
             password = account.optString("password"),
             totpSeed = account.optString("totpSeed"),
             profileName = profile?.optString("name"),
+            displayName = account.optString("displayName", ""),
+            accent = account.optString("accent", ""),
             profileContent = profile?.optString("content")?.takeIf { it.isNotEmpty() },
             autoConnect = prefs.optBoolean("autoConnect", false),
             autoReconnect = prefs.optBoolean("autoReconnect", true),

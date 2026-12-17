@@ -43,7 +43,7 @@ fun ChangelogDialog(version: String, p: Palette, onClose: () -> Unit) {
                     Spacer(Modifier.height(5.dp))
                     entry.lines(indonesian).forEach { line ->
                         Row(Modifier.padding(top = 4.dp)) {
-                            Box(Modifier.padding(top = 7.dp, end = 9.dp)) { DotIcon(AccentOrange, 5.dp) }
+                            Box(Modifier.padding(top = 7.dp, end = 9.dp)) { DotIcon(p.accent, 5.dp) }
                             Text(line, color = p.text, fontSize = 13.5.sp, lineHeight = 19.sp)
                         }
                     }

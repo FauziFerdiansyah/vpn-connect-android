@@ -61,7 +61,7 @@ fun PopupCard(
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val dark = p.isDark
-    val badgeInk = if (dark) Color(0xFFFFD98C) else Color(0xFF6B3805)
+    val badgeInk = p.down
     Column(
         modifier.fillMaxWidth()
             .clip(PopupShape)
@@ -74,7 +74,7 @@ fun PopupCard(
             if (badge != null) {
                 Row(
                     Modifier.clip(CircleShape)
-                        .background(if (dark) AccentOrange.copy(alpha = 0.22f) else Color(0xFFFFE09E))
+                        .background(p.accent.copy(alpha = if (dark) 0.22f else 0.18f))
                         .padding(horizontal = 11.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

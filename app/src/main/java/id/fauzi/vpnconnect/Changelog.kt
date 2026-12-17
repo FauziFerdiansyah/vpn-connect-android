@@ -12,6 +12,19 @@ data class ChangelogEntry(val version: String, val english: List<String>, val in
 object Changelog {
     val entries = listOf(
         ChangelogEntry(
+            "1.20",
+            english = listOf(
+                "Multiple VPN profiles: add servers in Settings > Profile, give each an optional name, and switch from the main panel or Settings",
+                "Each profile can pick its own color theme (orange, blue, purple, red, yellow, green, gray) that the whole app follows, and changes apply instantly",
+                "Switching profiles while connected disconnects and reconnects to the chosen profile",
+            ),
+            indonesian = listOf(
+                "Multi profil VPN: tambah server di Pengaturan > Profil, beri nama opsional, dan pindah dari panel utama atau Pengaturan",
+                "Setiap profil bisa memilih warna tema sendiri (oren, biru, ungu, merah, kuning, hijau, abu) yang diikuti seluruh aplikasi, dan perubahannya langsung terlihat",
+                "Pindah profil saat tersambung akan memutus lalu menyambung ke profil yang dipilih",
+            ),
+        ),
+        ChangelogEntry(
             "1.19",
             english = listOf(
                 "Optional fingerprint or PIN check before the VPN connects",

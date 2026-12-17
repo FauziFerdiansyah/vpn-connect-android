@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -104,7 +105,7 @@ fun LogScreen(lines: List<String>, p: Palette, onCopy: (List<String>) -> Unit, o
                     LazyColumn(state = list, contentPadding = PaddingValues(16.dp)) {
                         items(shown) { line ->
                             Text(
-                                highlight(line, query.trim()),
+                                highlight(line, query.trim(), p.accent),
                                 color = if (Trouble.containsMatchIn(line)) p.danger else p.text,
                                 fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace,
                                 modifier = Modifier.padding(vertical = 2.dp),
@@ -126,17 +127,16 @@ private fun PillButton(label: String, p: Palette, onClick: () -> Unit) {
     ) { Text(label, color = p.text, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
 }
 
-private val Match = SpanStyle(background = AccentOrange.copy(alpha = 0.38f), fontWeight = FontWeight.SemiBold)
-
 /** Marks every case-insensitive occurrence of [query] in [line]. */
-private fun highlight(line: String, query: String): AnnotatedString = buildAnnotatedString {
+private fun highlight(line: String, query: String, tint: Color): AnnotatedString = buildAnnotatedString {
     append(line)
     if (query.isEmpty()) return@buildAnnotatedString
+    val match = SpanStyle(background = tint.copy(alpha = 0.38f), fontWeight = FontWeight.SemiBold)
     var from = 0
     while (true) {
         val at = line.indexOf(query, from, ignoreCase = true)
         if (at < 0) break
-        addStyle(Match, at, at + query.length)
+        addStyle(match, at, at + query.length)
         from = at + query.length
     }
 }
@@ -160,7 +160,7 @@ internal fun SearchField(query: String, p: Palette, hint: String, onChange: (Str
             BasicTextField(
                 value = query, onValueChange = onChange, singleLine = true,
                 textStyle = TextStyle(color = p.text, fontSize = 15.sp),
-                cursorBrush = SolidColor(AccentOrange),
+                cursorBrush = SolidColor(p.accent),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint },
             )

@@ -12,6 +12,7 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -44,6 +45,8 @@ class MainActivity : FragmentActivity() {
     private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) OvpnService.connect(this)
     }
+    private var profiles by mutableStateOf(listOf<Profile>())
+    private var activeId by mutableStateOf("")
     private var draft by mutableStateOf(Profile())
     private var saved by mutableStateOf(Profile())
     private var screen by mutableStateOf(Screen.Main)
@@ -124,7 +127,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        saved = ProfileStore.load(this)
+        reloadProfiles()
         language = AppLanguage.current(this)
         autoUpdate = Updater.autoEnabled(this)
         excluded = ExcludedApps.get(this)
@@ -155,7 +158,8 @@ class MainActivity : FragmentActivity() {
                 onDispose {}
             }
             val snapshot by VpnState.flow.collectAsState()
-            val p = rememberAnimatedPalette(dark)
+            val accent = profiles.firstOrNull { it.id == activeId }?.accentID ?: AccentID.Orange
+            val p = rememberAnimatedPalette(dark, accent)
             BackHandler(enabled = screen != Screen.Main) { screen = Screen.Main }
             val log by AppLog.lines.collectAsState()
             val update by Updater.state.collectAsState()
@@ -223,6 +227,18 @@ class MainActivity : FragmentActivity() {
                             }
                             screen = Screen.Apps
                         },
+                        profiles = profiles, activeId = activeId,
+                        onSelectProfile = ::selectProfile,
+                        onAddProfile = ::addProfile,
+                        onDeleteProfile = ::removeActiveProfile,
+                        onNameChange = { name ->
+                            draft = draft.copy(name = name)
+                            saveActiveMeta(name = name)
+                        },
+                        onAccentChange = { accent ->
+                            draft = draft.copy(accent = if (accent == AccentID.Orange) "" else accent.id)
+                            saveActiveMeta(accent = if (accent == AccentID.Orange) "" else accent.id)
+                        },
                         onLanguage = ::changeLanguage,
                         onChange = { draft = it },
                         onImport = { importOvpn.launch(arrayOf("*/*")) },
@@ -247,6 +263,7 @@ class MainActivity : FragmentActivity() {
                     )
                     Screen.Main -> VpnScreen(
                         s = snapshot, p = p, mode = ThemeMode.entries[mode], setupProblem = saved.problem()?.let { stringResource(it) },
+                        profiles = profiles, activeId = activeId, onSelectProfile = ::selectProfile,
                         onCycleTheme = {
                             themeMode = (mode + 1) % ThemeMode.entries.size
                             prefs.edit().putInt("theme", themeMode).apply()
@@ -258,6 +275,58 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    /** Profiles + active id from disk, refreshing the saved/draft copies the screens edit. */
+    private fun reloadProfiles() {
+        val (list, active) = ProfileStore.profiles(this)
+        profiles = list
+        activeId = active
+        saved = list.first { it.id == active }
+    }
+
+    /** Only switches the stored choice; a running tunnel is restarted onto the new profile below. */
+    private fun selectProfile(id: String) {
+        if (id == activeId || profiles.none { it.id == id }) return
+        ProfileStore.saveAll(this, profiles, id)
+        reloadProfiles()
+        draft = saved
+        settingsMessage = null
+        if (VpnState.flow.value.phase != Phase.Disconnected) {
+            OvpnService.disconnect(this)
+            thread(name = "profile-switch") {
+                val deadline = SystemClock.elapsedRealtime() + 5000
+                while (VpnState.flow.value.phase != Phase.Disconnected && SystemClock.elapsedRealtime() < deadline) Thread.sleep(120)
+                runOnUiThread { requestConnect() }
+            }
+        }
+    }
+
+    private fun addProfile() {
+        val p = Profile()
+        ProfileStore.saveAll(this, profiles + p, p.id)
+        reloadProfiles()
+        draft = saved
+        settingsMessage = null
+    }
+
+    private fun removeActiveProfile() {
+        if (profiles.size <= 1) return
+        val next = profiles.filter { it.id != activeId }
+        ProfileStore.saveAll(this, next, next[0].id)
+        reloadProfiles()
+        draft = saved
+        settingsMessage = null
+    }
+
+    /** Name and color persist immediately so the theme follows the moment they are picked. */
+    private fun saveActiveMeta(name: String? = null, accent: String? = null) {
+        val next = profiles.map {
+            if (it.id == activeId) it.copy(name = name ?: it.name, accent = accent ?: it.accent) else it
+        }
+        ProfileStore.saveAll(this, next, activeId)
+        profiles = next
+        saved = next.first { it.id == activeId }
     }
 
     override fun onResume() {
@@ -284,6 +353,7 @@ class MainActivity : FragmentActivity() {
         exportedAt = Backup.now(),
         host = saved.host, port = saved.port, proto = saved.proto,
         username = saved.username, password = saved.password, totpSeed = saved.totpSeed,
+        displayName = saved.name, accent = saved.accent,
         profileName = "client.ovpn".takeIf { saved.hasOvpn }, profileContent = saved.ovpn.takeIf { saved.hasOvpn },
         theme = listOf("system", "light", "dark")[themeMode],
         language = language.tag.ifEmpty { "system" },
@@ -335,12 +405,15 @@ class MainActivity : FragmentActivity() {
         ProfileStore.save(
             this,
             Profile(
+                id = activeId,
+                name = b.displayName.ifEmpty { saved.name },
+                accent = b.accent.ifEmpty { saved.accent },
                 username = b.username, password = b.password, totpSeed = b.totpSeed,
                 host = b.host, port = b.port, proto = if (b.proto == "udp") "udp" else "tcp-client",
                 ovpn = b.profileContent.orEmpty(),
             ),
         )
-        saved = ProfileStore.load(this)
+        reloadProfiles()
         draft = saved
         settingsMessage = null
         themeMode = when (b.theme) { "light" -> 1; "dark" -> 2; else -> 0 }
@@ -361,8 +434,8 @@ class MainActivity : FragmentActivity() {
     private fun saveSettings() {
         settingsMessage = draft.problem()?.let(::getString)
         if (settingsMessage != null) return
-        ProfileStore.save(this, draft)
-        saved = ProfileStore.load(this)
+        ProfileStore.save(this, draft.copy(id = activeId))
+        reloadProfiles()
         screen = Screen.Main
         val active = VpnState.flow.value.phase != Phase.Disconnected
         Toast.makeText(this, if (active) R.string.saved_next else R.string.saved, Toast.LENGTH_SHORT).show()

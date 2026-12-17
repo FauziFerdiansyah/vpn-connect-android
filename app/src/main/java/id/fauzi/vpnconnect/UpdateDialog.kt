@@ -123,7 +123,7 @@ private fun Progress(progress: Float, p: Palette) {
     Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(p.text.copy(alpha = 0.12f))) {
         Box(
             Modifier.fillMaxWidth(shown.coerceIn(0f, 1f)).height(8.dp).clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(AccentOrange, AccentYellow))),
+                .background(Brush.horizontalGradient(listOf(p.accent, p.accentEnd))),
         )
     }
 }
@@ -148,7 +148,7 @@ fun ReleaseNotes(notes: String, p: Palette) {
             when {
                 line.isEmpty() -> Spacer(Modifier.height(4.dp))
                 line.startsWith("- ") || line.startsWith("* ") -> Row {
-                    Box(Modifier.padding(top = 8.dp, end = 10.dp)) { DotIcon(AccentOrange, 6.dp) }
+                    Box(Modifier.padding(top = 8.dp, end = 10.dp)) { DotIcon(p.accent, 6.dp) }
                     Text(withIcons(line.drop(2)), inlineContent = inline, color = p.text, fontSize = 14.sp, lineHeight = 20.sp)
                 }
                 else -> Text(withIcons(line), inlineContent = inline, color = p.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -176,7 +176,7 @@ fun UpdatedDialog(version: String, notes: String?, p: Palette, onClose: () -> Un
             val indonesian = LocalConfiguration.current.locales[0].language.let { it == "in" || it == "id" }
             val shown = remember(notes, indonesian) { notes?.let { Updater.notesFor(it, indonesian) } }
             when {
-                shown == null -> CircularProgressIndicator(Modifier.size(20.dp), color = AccentOrange, strokeWidth = 2.dp)
+                shown == null -> CircularProgressIndicator(Modifier.size(20.dp), color = p.accent, strokeWidth = 2.dp)
                 shown.isNotBlank() -> Column(
                     Modifier.fillMaxWidth().heightIn(max = 240.dp).glass(p, RoundedCornerShape(20.dp))
                         .verticalScroll(rememberScrollState()).padding(16.dp),
