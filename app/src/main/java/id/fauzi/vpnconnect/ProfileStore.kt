@@ -1,6 +1,7 @@
 package id.fauzi.vpnconnect
 
 import android.content.Context
+import android.util.AtomicFile
 import androidx.annotation.StringRes
 import java.io.File
 import java.util.Properties
@@ -60,16 +61,18 @@ data class Profile(
  * files as a safety net. Secrets stay in the same app-private storage, now scoped per profile id.
  */
 object ProfileStore {
-    private fun store(ctx: Context) = File(ctx.filesDir, "profiles.json")
+    /** Crash-safe: a force-stop mid-write leaves the previous file (kept as a backup), never a torn one. */
+    private fun store(ctx: Context) = AtomicFile(File(ctx.filesDir, "profiles.json"))
     private fun legacyProps(ctx: Context) = File(ctx.filesDir, "vpn.properties")
     private fun legacyOvpn(ctx: Context) = File(ctx.filesDir, "client.ovpn")
 
     /** All profiles plus the active id; migrates the legacy single profile on first read. */
     fun profiles(ctx: Context): Pair<List<Profile>, String> {
         val file = store(ctx)
-        if (file.exists()) {
+        val hadStore = file.baseFile.exists() || File(file.baseFile.path + ".bak").exists()
+        if (hadStore) {
             runCatching {
-                val root = JSONObject(file.readText())
+                val root = JSONObject(file.readFully().decodeToString())
                 val list = root.getJSONArray("profiles").let { a -> (0 until a.length()).map { fromJson(a.getJSONObject(it)) } }
                     .filter { it.id.isNotEmpty() }
                 if (list.isNotEmpty()) {
@@ -89,7 +92,9 @@ object ProfileStore {
             proto = p.getProperty("proto", "tcp-client"),
             ovpn = legacyOvpn(ctx).takeIf(File::exists)?.readText().orEmpty(),
         )
-        saveAll(ctx, listOf(migrated), migrated.id)
+        // Only the first launch after the single-profile format persists this; an unreadable profiles.json is left
+        // untouched rather than replaced, so nothing is overwritten with an empty profile.
+        if (!hadStore) saveAll(ctx, listOf(migrated), migrated.id)
         return listOf(migrated) to migrated.id
     }
 
@@ -104,7 +109,15 @@ object ProfileStore {
             .put("version", 1)
             .put("active", if (list.any { it.id == activeId }) activeId else list.first().id)
             .put("profiles", JSONArray().apply { list.forEach { put(toJson(it)) } })
-        store(ctx).writeText(root.toString())
+        val file = store(ctx)
+        val out = file.startWrite()
+        try {
+            out.write(root.toString().toByteArray())
+            file.finishWrite(out)
+        } catch (e: Exception) {
+            file.failWrite(out)
+            throw e
+        }
     }
 
     /** Upserts one profile; the saved profile keeps its own id (used for the settings draft). */

@@ -12,6 +12,11 @@ data class ChangelogEntry(val version: String, val english: List<String>, val in
 object Changelog {
     val entries = listOf(
         ChangelogEntry(
+            "1.21",
+            english = listOf("Profiles survive a force stop: they are written safely and restored from the previous copy if a write was cut off"),
+            indonesian = listOf("Profil tetap aman saat aplikasi dihentikan paksa: disimpan dengan aman dan dipulihkan dari salinan sebelumnya bila penyimpanan terpotong"),
+        ),
+        ChangelogEntry(
             "1.20",
             english = listOf(
                 "Multiple VPN profiles: add servers in Settings > Profile, give each an optional name, and switch from the main panel or Settings",
