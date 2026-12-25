@@ -71,5 +71,5 @@ dependencies {
     implementation("androidx.fragment:fragment:1.8.5")
     testImplementation("junit:junit:4.13.2")
     // Android ships org.json in the OS; plain JVM unit tests need the real library.
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20261213")
 }
